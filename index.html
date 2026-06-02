@@ -1,0 +1,670 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  Settings, 
+  MapPin, 
+  Check, 
+  X, 
+  TrendingUp, 
+  Compass, 
+  Layers, 
+  RotateCcw,
+  Sparkles,
+  Heart,
+  ChevronRight,
+  Info,
+  Calendar,
+  DollarSign
+} from 'lucide-react';
+
+export default function App() {
+  // 核心參數
+  const [assumptions, setAssumptions] = useState({
+    rate: 35, // 歐元匯率
+    travelers: 2, // 同行人數
+    selfCaterMealCost: 1200, // 自理餐平均 (NT$/餐)
+    souvenirs: 10000, // 伴手禮預算 (NT$/人)
+    dailyTip: 12 // 每日領隊小費 (€/人/天)
+  });
+
+  const handleReset = () => {
+    setAssumptions({
+      rate: 35,
+      travelers: 2,
+      selfCaterMealCost: 1200,
+      souvenirs: 10000,
+      dailyTip: 12
+    });
+  };
+
+  // 5 家特色旅行社行程
+  const baseTours = [
+    {
+      id: "galilee",
+      agency: "加利利",
+      route: "奧捷 10日 (深度·5星連泊)",
+      baseFee: 105000,
+      tipsIncluded: "是",
+      days: 10,
+      landDays: 7.5,
+      meals: 3, // 自理餐數
+      tag: "頂級奢華",
+      market: "頂級蜜月首選，品質與導遊素質極高",
+      review: "5星連泊、吃住頂級。預算充足、想省心看重品質的首選！",
+      attractions: {
+        countries: "2 國 (奧捷)",
+        konigssee: "✗ 無",
+        hallstatt: "✓ 深度",
+        neuschwanstein: "✗ 無",
+        prague: "✓ 三晚連泊",
+        vienna: "✓ 熊布朗宮入內"
+      },
+      coordinates: ["prague", "ceskyKrumlov", "salzburg", "hallstatt", "vienna"]
+    },
+    {
+      id: "richwood",
+      agency: "山富",
+      route: "德奧捷仙境 10日",
+      baseFee: 89900,
+      tipsIncluded: "否",
+      days: 10,
+      landDays: 7.5,
+      meals: 2,
+      tag: "景點大滿貫",
+      market: "景點控必看，全包國王湖與新天鵝堡",
+      review: "包含國王湖遊船與新天鵝堡入內！行程精彩但跨三國拉車較累。",
+      attractions: {
+        countries: "3 國 (德奧捷)",
+        konigssee: "✓ 遊船",
+        hallstatt: "✓ 包含",
+        neuschwanstein: "✓ 入內",
+        prague: "✓ 包含",
+        vienna: "△ 停留短"
+      },
+      coordinates: ["munich", "neuschwanstein", "konigssee", "salzburg", "hallstatt", "prague", "vienna"]
+    },
+    {
+      id: "cola",
+      agency: "可樂",
+      route: "奧捷 10日·三晚布拉格",
+      baseFee: 75900,
+      tipsIncluded: "否",
+      days: 10,
+      landDays: 7.5,
+      meals: 3,
+      tag: "中價高CP",
+      market: "穩定不踩雷，布拉格連泊高性價比",
+      review: "布拉格連泊三晚非常加分，領隊帶團口碑穩定，中高CP值推薦。",
+      attractions: {
+        countries: "2 國 (奧捷)",
+        konigssee: "✗ 無",
+        hallstatt: "✓ 包含",
+        neuschwanstein: "✗ 無",
+        prague: "✓ 三晚連泊",
+        vienna: "△ 僅外觀"
+      },
+      coordinates: ["prague", "ceskyKrumlov", "hallstatt", "vienna"]
+    },
+    {
+      id: "lion",
+      agency: "雄獅",
+      route: "德捷奧 10日·經典精選",
+      baseFee: 76900,
+      tipsIncluded: "否",
+      days: 10,
+      landDays: 7.5,
+      meals: 3,
+      tag: "最穩售後",
+      market: "老字號安全牌，危機處理與售後有保障",
+      review: "導遊群素質平均，突發事件海外支援最強，行程舒適不累。",
+      attractions: {
+        countries: "3 國 (德奧捷)",
+        konigssee: "✓ 經典段",
+        hallstatt: "✓ 包含",
+        neuschwanstein: "△ 外觀",
+        prague: "✓ 包含",
+        vienna: "△ 停留短"
+      },
+      coordinates: ["munich", "konigssee", "salzburg", "hallstatt", "prague", "vienna"]
+    },
+    {
+      id: "wufu",
+      agency: "五福",
+      route: "德奧捷 8日·極致超值",
+      baseFee: 59900,
+      tipsIncluded: "否",
+      days: 8,
+      landDays: 5.5,
+      meals: 2,
+      tag: "預算先決",
+      market: "團費全場最低，快速踩點德奧捷精華",
+      review: "價格非常有競爭力。天數較短且拉車時間長，適合假少、精打細算的小資族。",
+      attractions: {
+        countries: "3 國 (德奧捷)",
+        konigssee: "✗ 無",
+        hallstatt: "✓ 包含",
+        neuschwanstein: "✗ 無",
+        prague: "✓ 包含",
+        vienna: "✗ 無行程"
+      },
+      coordinates: ["munich", "salzburg", "hallstatt", "prague"]
+    }
+  ];
+
+  // 景點手繪風插畫示意圖的後台數據
+  const landmarkIllustrations = {
+    prague: {
+      name: "布拉格・天文鐘與老城廣場",
+      emoji: "🏰",
+      color: "bg-[#fcf5e8] border-[#dfbe91]",
+      desc: "百塔之城，在查理大橋漫步聆聽街頭藝人演奏，彷彿步入中世紀時光隧道。",
+      tag: "紅色屋頂洋房 ｜ 浪漫黃昏"
+    },
+    hallstatt: {
+      name: "哈修塔特・仙境湖畔木屋",
+      emoji: "🏔️",
+      color: "bg-[#ebf3f0] border-[#9bc4b3]",
+      desc: "世界最美明信片小鎮。阿爾卑斯山倒映在清澈湖水，清晨時分雲霧繚繞極度夢幻。",
+      tag: "湖畔仙境 ｜ 世界遺產"
+    },
+    neuschwanstein: {
+      name: "新天鵝堡・童話森林城堡",
+      emoji: "🌲",
+      color: "bg-[#e8f0fe] border-[#9fbcf7]",
+      desc: "迪士尼城堡的靈感原型。佇立於峭壁群山之中，被濃密翠綠的針葉林環繞。",
+      tag: "夢幻古堡 ｜ 世紀經典"
+    },
+    konigssee: {
+      name: "國王湖・翡翠般透亮遊船",
+      emoji: "⛵",
+      color: "bg-[#e5f6f8] border-[#8ad1d7]",
+      desc: "德國最乾淨、最深的高山湖泊。當船夫在迴音壁吹響喇叭，群山迴盪的笛音令人震撼。",
+      tag: "絕美遊船 ｜ 純淨無瑕"
+    },
+    vienna: {
+      name: "維也納・熊布朗宮與藝術宮殿",
+      emoji: "🎻",
+      color: "bg-[#faf0f6] border-[#dfb1d2]",
+      desc: "音樂之都。漫步在雄偉巴洛克皇宮花園，一邊品嚐道地薩赫蛋糕與維也納咖啡。",
+      tag: "音樂殿堂 ｜ 皇家巴洛克"
+    },
+    ceskyKrumlov: {
+      name: "庫倫洛夫・護城河童話古城",
+      emoji: "🏡",
+      color: "bg-[#fcf7e8] border-[#e5cd90]",
+      desc: "S型伏爾塔瓦河環繞的童話小鎮。紅瓦黃牆交錯，登上古堡高塔可鳥瞰整座迷人古城。",
+      tag: "波西米亞風 ｜ 童話小鎮"
+    },
+    salzburg: {
+      name: "薩爾斯堡・莫札特故鄉與音之樂",
+      emoji: "🎵",
+      color: "bg-[#f4f3f0] border-[#cbc2b4]",
+      desc: "電影《真善美》拍攝地。舊城區巴洛克穹頂林立，充滿濃郁的古典音樂氣息。",
+      tag: "巴洛克穹頂 ｜ 莫札特故鄉"
+    },
+    munich: {
+      name: "慕尼黑・巴伐利亞與啤酒慶典",
+      emoji: "🍺",
+      color: "bg-[#fff7ed] border-[#fed7aa]",
+      desc: "巴伐利亞首府。壯麗的市政廳與新文藝復興式廣場，散發著活力四射的德式生活美學。",
+      tag: "巴伐利亞風情 ｜ 壯麗市政廳"
+    }
+  };
+
+  // 即時動態花費計算
+  const toursWithCalculations = useMemo(() => {
+    return baseTours.map(tour => {
+      const tipsPerPerson = tour.tipsIncluded === "是" 
+        ? 0 
+        : Math.round(assumptions.dailyTip * tour.days * assumptions.rate);
+
+      const selfCaterCost = tour.meals * assumptions.selfCaterMealCost;
+      const personSubtotal = tour.baseFee + tipsPerPerson + selfCaterCost + assumptions.souvenirs;
+      const totalCost = personSubtotal * assumptions.travelers;
+      const costPerDay = Math.round(personSubtotal / tour.landDays);
+
+      return {
+        ...tour,
+        tipsPerPerson,
+        selfCaterCost,
+        personSubtotal,
+        totalCost,
+        costPerDay
+      };
+    });
+  }, [assumptions]);
+
+  const [selectedTourId, setSelectedTourId] = useState("galilee");
+  const activeTour = useMemo(() => {
+    return toursWithCalculations.find(t => t.id === selectedTourId) || toursWithCalculations[0];
+  }, [toursWithCalculations, selectedTourId]);
+
+  // 地圖標記點定義
+  const cityCoordinates = {
+    prague: { x: 520, y: 150, name: "布拉格 Prague" },
+    ceskyKrumlov: { x: 480, y: 220, name: "庫倫洛夫 CK" },
+    munich: { x: 280, y: 240, name: "慕尼黑 Munich" },
+    neuschwanstein: { x: 230, y: 310, name: "新天鵝堡" },
+    konigssee: { x: 360, y: 320, name: "國王湖" },
+    salzburg: { x: 390, y: 270, name: "薩爾斯堡" },
+    hallstatt: { x: 430, y: 300, name: "哈修塔特" },
+    vienna: { x: 620, y: 260, name: "維也納 Vienna" }
+  };
+
+  const [activeTab, setActiveTab] = useState("dashboard");
+
+  return (
+    <div className="min-h-screen bg-[#faf8f5] text-[#3c3a36] font-sans antialiased">
+      
+      {/* 頁首 */}
+      <header className="border-b border-[#eae5db] bg-[#fbf9f4] py-6">
+        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-center sm:text-left">
+            <div className="inline-flex items-center gap-1.5 bg-[#eeece6] text-[#6c675c] px-3 py-1 rounded-full text-xs font-semibold mb-1">
+              <Sparkles className="w-3.5 h-3.5 text-[#d1a153]" /> 
+              日系手感手冊 ── 精選 5 大名氣旅程全對比
+            </div>
+            <h1 className="text-2xl font-bold font-serif text-[#2c2a26] mt-1">
+              奧捷德旅遊・花費試算與「景點插畫」示意圖冊
+            </h1>
+          </div>
+          <div className="text-xs text-[#8c857b] bg-white border border-[#eae5db] px-4 py-2 rounded-xl shadow-sm">
+            同行預算設定：<span className="font-bold text-[#6b7a72]">{assumptions.travelers}人同行</span> ｜ 
+            歐元匯率：<span className="font-bold text-[#6b7a72]">1:{assumptions.rate}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* 導航分頁 */}
+      <div className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#eae5db] py-2">
+        <div className="max-w-6xl mx-auto px-4 flex space-x-2">
+          <button
+            onClick={() => setActiveTab("dashboard")}
+            className={`flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === "dashboard"
+                ? "bg-[#6b7a72] text-white shadow-sm"
+                : "text-[#7c756b] hover:bg-[#f3f1eb]"
+            }`}
+          >
+            <Compass className="w-4 h-4" /> 1. 行程試算、地圖與景點插畫示意圖
+          </button>
+          <button
+            onClick={() => setActiveTab("matrix")}
+            className={`flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === "matrix"
+                ? "bg-[#6b7a72] text-white shadow-sm"
+                : "text-[#7c756b] hover:bg-[#f3f1eb]"
+            }`}
+          >
+            <Layers className="w-4 h-4" /> 2. 景點與社群評價大矩陣
+          </button>
+        </div>
+      </div>
+
+      {/* 主要區域 */}
+      <main className="max-w-6xl mx-auto px-4 py-8">
+
+        {/* ================= TAB 1: 試算、地圖與插畫 ================= */}
+        {activeTab === "dashboard" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            {/* 左側：參數調節面板 */}
+            {}
+            <section className="lg:col-span-4 bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm space-y-5 self-start">
+              <div className="flex items-center justify-between border-b border-[#f3f1eb] pb-3">
+                <h2 className="text-sm font-bold flex items-center gap-1.5">
+                  <Settings className="w-4 h-4 text-[#8c857b]" /> 核心試算參數調節
+                </h2>
+                <button onClick={handleReset} className="p-1.5 rounded text-[#ac9f8e] hover:bg-[#faf8f5] transition-colors" title="還原初始設定">
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* 匯率 */}
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1">
+                  <span>歐元匯率</span>
+                  <span className="text-[#6b7a72] font-mono font-bold">1 : {assumptions.rate}</span>
+                </div>
+                <input 
+                  type="range" min="30" max="40" step="0.5" value={assumptions.rate}
+                  onChange={(e) => setAssumptions({...assumptions, rate: parseFloat(e.target.value)})}
+                  className="w-full h-1 bg-[#eeece6] rounded appearance-none accent-[#6b7a72] cursor-pointer"
+                />
+              </div>
+
+              {/* 同行人數 */}
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1">
+                  <span>同行人數 (分攤接送/自由零花)</span>
+                  <span className="text-[#6b7a72] font-bold">{assumptions.travelers} 人</span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[1, 2, 3, 4].map(n => (
+                    <button
+                      key={n} onClick={() => setAssumptions({...assumptions, travelers: n})}
+                      className={`py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                        assumptions.travelers === n ? 'bg-[#6b7a72] text-white' : 'bg-white text-[#7c756b] border-[#eae5db] hover:bg-[#faf8f5]'
+                      }`}
+                    >
+                      {n}人
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 自理餐 */}
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1">
+                  <span>自理餐單價 (TWD /餐)</span>
+                  <span className="text-[#6b7a72] font-mono font-bold">${assumptions.selfCaterMealCost}</span>
+                </div>
+                <input 
+                  type="range" min="600" max="2000" step="100" value={assumptions.selfCaterMealCost}
+                  onChange={(e) => setAssumptions({...assumptions, selfCaterMealCost: parseInt(e.target.value)})}
+                  className="w-full h-1 bg-[#eeece6] rounded appearance-none accent-[#6b7a72] cursor-pointer"
+                />
+              </div>
+
+              {/* 伴手禮 */}
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1">
+                  <span>伴手禮與購物預算 (TWD /人)</span>
+                  <span className="text-[#6b7a72] font-mono font-bold">${assumptions.souvenirs.toLocaleString()}</span>
+                </div>
+                <input 
+                  type="range" min="0" max="30000" step="2000" value={assumptions.souvenirs}
+                  onChange={(e) => setAssumptions({...assumptions, souvenirs: parseInt(e.target.value)})}
+                  className="w-full h-1 bg-[#eeece6] rounded appearance-none accent-[#6b7a72] cursor-pointer"
+                />
+              </div>
+
+              <div className="p-3 bg-[#faf8f5] rounded-xl border border-[#eeece6] text-[11px] text-[#7c756b] leading-relaxed">
+                <span className="font-bold text-[#4c4943] block mb-0.5">💡 大智解析小費估算：</span>
+                選擇不含導遊小費的行程時，系統會自動按天數加入 <strong>每日 {assumptions.dailyTip} €</strong> 作為合理外加，讓預算評估在同一個公正的天平上！
+              </div>
+            </section>
+
+            {/* 右側：地圖、手繪插畫展示牆與試算表 */}
+            <section className="lg:col-span-8 space-y-6">
+              
+              {/* 日系手繪地圖 */}
+              {}
+              <div className="bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm">
+                <div className="flex items-center justify-between border-b border-[#f3f1eb] pb-3 mb-3">
+                  <h3 className="text-xs font-bold flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-[#c29c63]" /> {activeTour.agency} 跨國足跡與路線地圖
+                  </h3>
+                  <span className="text-[10px] bg-[#f0f4f1] text-[#6b7a72] px-2.5 py-0.5 rounded-full border border-[#d8e2dc]">
+                    點擊下方表格各家行程，地圖將自動連線並點亮對應景點！
+                  </span>
+                </div>
+
+                <div className="relative w-full bg-[#fdfdfc] border border-[#f0ece5] rounded-xl flex items-center justify-center overflow-hidden" style={{ minHeight: '270px' }}>
+                  
+                  {/* 日系手寫風格指南針與山脈裝飾 */}
+                  <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M 220 320 L 250 250 L 280 320 Z" fill="#eae5db" stroke="#d0c9be" strokeWidth="1" />
+                    <path d="M 270 330 L 310 230 L 350 330 Z" fill="#e5dfd2" stroke="#cac1b4" strokeWidth="1" />
+                    <text x="350" y="270" fill="#9c958b" fontSize="10" fontFamily="serif">阿爾卑斯群山</text>
+                  </svg>
+
+                  <svg viewBox="100 110 600 240" className="w-full max-h-[260px] z-10">
+                    {/* 背景基礎虛線 */}
+                    <path d="M 520 150 L 480 220 L 390 270 L 430 300 Z" fill="none" stroke="#e6e2da" strokeWidth="1" />
+                    
+                    {/* 當前高亮路徑 */}
+                    {activeTour.coordinates && (
+                      <path
+                        d={activeTour.coordinates.map((c, i) => {
+                          const coord = cityCoordinates[c];
+                          return coord ? `${i === 0 ? 'M' : 'L'} ${coord.x} ${coord.y}` : '';
+                        }).join(' ')}
+                        fill="none" stroke="#c29c63" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="5 3"
+                        className="transition-all duration-500"
+                      />
+                    )}
+
+                    {/* 城市圖示 */}
+                    {Object.entries(cityCoordinates).map(([key, value]) => {
+                      const isVisited = activeTour.coordinates?.includes(key);
+                      return (
+                        <g key={key}>
+                          <circle
+                            cx={value.x}
+                            cy={value.y}
+                            r={isVisited ? "6" : "4"}
+                            fill={isVisited ? "#c29c63" : "#cac1b4"}
+                            stroke="#ffffff" strokeWidth="1.2"
+                          />
+                          <text
+                            x={value.x + 8} y={value.y + 3}
+                            fontSize="9" fontWeight={isVisited ? "bold" : "normal"}
+                            fill={isVisited ? "#3c3a36" : "#9c958b"}
+                            className="font-serif select-none pointer-events-none"
+                          >
+                            {value.name}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+              </div>
+
+              {/* 【獨家新增】：動態生成景點精緻插畫圖卡 */}
+              {}
+              <div className="bg-[#fcfbf9] border border-[#eae5db] rounded-2xl p-5">
+                <div className="border-b border-[#eeece6] pb-2 mb-4">
+                  <h4 className="text-sm font-bold text-[#2c2a26] font-serif flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-[#d1a153]" /> 
+                    {activeTour.agency} 行程「核心景點手繪風示意插畫」
+                  </h4>
+                  <p className="text-[11px] text-[#8c857b] mt-0.5">
+                    此團造訪的精華美景一覽！每張圖卡皆為精緻日系手帳風格示意圖。
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  {activeTour.coordinates.map(cityKey => {
+                    const item = landmarkIllustrations[cityKey];
+                    if (!item) return null;
+                    return (
+                      <div 
+                        key={cityKey} 
+                        className={`p-3.5 rounded-xl border transition-all duration-300 hover:shadow-md ${item.color} flex flex-col justify-between`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-2xl">{item.emoji}</span>
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/70 border text-[#7c756b]">
+                              {item.tag}
+                            </span>
+                          </div>
+                          <h5 className="text-xs font-bold text-[#3c3a36] mt-2 font-serif">{item.name}</h5>
+                          <p className="text-[10px] text-[#7c756b] mt-1.5 leading-relaxed font-sans">{item.desc}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 試算比較表 */}
+              {}
+              <div className="bg-white border border-[#eae5db] rounded-2xl p-4 shadow-sm overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#eae5db] text-[#8c857b] text-[11px] font-bold">
+                      <th className="py-2.5 px-2">旅行社/行程</th>
+                      <th className="py-2.5 px-2 text-center">含小費</th>
+                      <th className="py-2.5 px-2 text-right">自理餐</th>
+                      <th className="py-2.5 px-2 text-right">基礎團費/人</th>
+                      <th className="py-2.5 px-2 text-right text-[#6b7a72] bg-[#f4f6f4] rounded-t-lg">每人預估小計</th>
+                      <th className="py-2.5 px-2 text-right text-[#2c2a26]">旅伴總計 ({assumptions.travelers}人)</th>
+                      <th className="py-2.5 px-2 text-right">日均成本</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#f3f1eb] text-xs">
+                    {toursWithCalculations.map((tour) => {
+                      const isSelected = tour.id === selectedTourId;
+                      return (
+                        <tr 
+                          key={tour.id} onClick={() => setSelectedTourId(tour.id)}
+                          className={`cursor-pointer transition-colors ${isSelected ? 'bg-[#f7f6f2] font-semibold' : 'hover:bg-[#faf9f6]'}`}
+                        >
+                          <td className="py-3.5 px-2">
+                            <div className="text-xs text-[#3c3a36] flex items-center gap-1.5">
+                              {tour.agency}
+                              <span className="px-1.5 py-0.2 bg-amber-50 text-amber-800 text-[9px] rounded border border-amber-200">
+                                {tour.tag}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-[#8c857b] truncate max-w-[150px]">{tour.route}</div>
+                          </td>
+                          <td className="py-3.5 px-2 text-center">
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] ${tour.tipsIncluded === "是" ? 'bg-[#eef5f1] text-[#2e7d32]' : 'bg-[#fbf9f4] text-[#8c857b] border border-[#eae5db]'}`}>
+                              {tour.tipsIncluded === "是" ? "免補" : "外加"}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-2 text-right text-[#7c756b]">
+                            {tour.meals}餐
+                          </td>
+                          <td className="py-3.5 px-2 text-right font-mono text-[11px]">
+                            ${tour.baseFee.toLocaleString()}
+                          </td>
+                          <td className="py-3.5 px-2 text-right font-mono text-xs font-bold text-[#2e7d32] bg-[#f4f6f4]">
+                            ${tour.personSubtotal.toLocaleString()}
+                          </td>
+                          <td className="py-3.5 px-2 text-right font-mono text-xs text-[#2c2a26]">
+                            ${tour.totalCost.toLocaleString()}
+                          </td>
+                          <td className="py-3.5 px-2 text-right font-mono text-[#8c857b]">
+                            ${tour.costPerDay.toLocaleString()}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* 預算比例圖 */}
+              {}
+              <div className="bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm">
+                <h4 className="text-xs font-bold text-[#3c3a36] mb-3 flex items-center gap-1.5">
+                  <TrendingUp className="w-4 h-4 text-[#6b7a72]" /> 團費 vs 額外估算雜支 (比例圖)
+                </h4>
+                <div className="space-y-3">
+                  {toursWithCalculations.map((tour) => {
+                    const basePct = (tour.baseFee / tour.personSubtotal) * 100;
+                    const extraPct = (100 - basePct);
+                    return (
+                      <div key={tour.id} className="flex items-center gap-2">
+                        <div className="w-16 text-[10px] font-semibold text-[#5c564c] truncate">{tour.agency}</div>
+                        <div className="flex-1 h-4.5 rounded-full overflow-hidden flex bg-[#eeece6]">
+                          <div style={{ width: `${basePct}%` }} className="bg-[#6b7a72] h-full flex items-center justify-center text-[8px] text-white font-bold transition-all duration-300">
+                            {basePct > 40 && `團費 ${Math.round(basePct)}%`}
+                          </div>
+                          <div style={{ width: `${extraPct}%` }} className="bg-[#d1a153] h-full flex items-center justify-center text-[8px] text-white font-bold transition-all duration-300">
+                            {extraPct > 20 && `雜支 ${Math.round(extraPct)}%`}
+                          </div>
+                        </div>
+                        <div className="w-20 text-right font-mono text-[10px] font-bold text-[#3c3a36]">
+                          ${tour.personSubtotal.toLocaleString()}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+            </section>
+          </div>
+        )}
+
+        {/* ================= TAB 2: 景點與評價矩陣 ================= */}
+        {}
+        {activeTab === "matrix" && (
+          <div className="bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm space-y-6">
+            
+            <div className="border-b border-[#f3f1eb] pb-3">
+              <h2 className="text-base font-bold font-serif text-[#2c2a26]">
+                熱門景點與網路評價 綜合對比矩陣
+              </h2>
+              <p className="text-xs text-[#8c857b] mt-0.5">
+                整合「景點包含度（✔：深度 ｜ △：停留短 ｜ ✗：無）」與 PTT/Dcard 論壇簡評，一表看清優劣勢。
+              </p>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-[#eae5db] text-[#8c857b] font-bold bg-[#faf8f5]">
+                    <th className="py-3 px-3 w-28">旅行社</th>
+                    <th className="py-3 px-2 text-center">國王湖</th>
+                    <th className="py-3 px-2 text-center">哈修塔特</th>
+                    <th className="py-3 px-2 text-center">新天鵝堡</th>
+                    <th className="py-3 px-2 text-center">布拉格</th>
+                    <th className="py-3 px-2 text-center">維也納</th>
+                    <th className="py-3 px-3">社群深度短評與市場定位</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f3f1eb]">
+                  {baseTours.map((tour) => (
+                    <tr key={tour.id} className="hover:bg-[#faf9f6]">
+                      <td className="py-3.5 px-3">
+                        <div className="font-bold text-[#3c3a36]">{tour.agency}</div>
+                        <div className="text-[10px] text-[#8c857b] max-w-[110px] truncate">{tour.route}</div>
+                      </td>
+                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.konigssee)}</td>
+                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.hallstatt)}</td>
+                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.neuschwanstein)}</td>
+                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.prague)}</td>
+                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.vienna)}</td>
+                      <td className="py-3.5 px-3 space-y-1">
+                        <div className="font-bold text-[#6b7a72] text-[10px]">🏷️ {tour.market}</div>
+                        <p className="text-[11px] text-[#7c756b] leading-relaxed italic">「{tour.review}」</p>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex gap-4 justify-end text-[10px] text-[#8c857b] bg-[#faf8f5] p-2.5 rounded-lg border border-[#eeece6]">
+              <span className="flex items-center gap-0.5"><Check className="w-3 h-3 text-emerald-600" /> ✓：代表深度遊 / 深度入內</span>
+              <span className="text-amber-500 font-bold">△：代表僅外觀 / 停留時間短</span>
+              <span className="flex items-center gap-0.5"><X className="w-3 h-3 text-red-500" /> ✗：代表不包含此行程</span>
+            </div>
+
+          </div>
+        )}
+
+      </main>
+
+      {/* 頁尾 */}
+      {}
+      <footer className="bg-white border-t border-[#eae5db] mt-12 py-8">
+        <div className="max-w-6xl mx-auto px-4 text-center text-xs text-[#8c857b] space-y-2">
+          <p className="font-bold text-[#5c564c]">奧捷德旅行行程互動手冊 ── 旅のしおり (手帳版)</p>
+          <div className="flex justify-center items-center gap-1.5 text-[10px]">
+            <Heart className="w-3 h-3 text-red-400 fill-red-400" /> 
+            <span>大智預祝您與心愛的旅伴擁有一趟美好的歐洲浪漫之旅！</span>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  );
+}
+
+// 輔助函式：簡約渲染景點表格單元格
+function renderMatrixCell(val) {
+  if (val.startsWith("✓")) {
+    return <span className="text-emerald-600 font-bold">✓</span>;
+  }
+  if (val.startsWith("△")) {
+    return <span className="text-amber-500 font-bold">△</span>;
+  }
+  return <span className="text-[#cac1b4]">✗</span>;
+}
