@@ -11,13 +11,11 @@ import {
   Sparkles,
   Heart,
   ChevronRight,
-  Info,
-  Calendar,
-  DollarSign
+  Info
 } from 'lucide-react';
 
 export default function App() {
-  // 核心參數
+  // 精簡核心參數
   const [assumptions, setAssumptions] = useState({
     rate: 35, // 歐元匯率
     travelers: 2, // 同行人數
@@ -36,7 +34,7 @@ export default function App() {
     });
   };
 
-  // 5 家特色旅行社行程
+  // 精選 5 家最具代表性的旅行社行程
   const baseTours = [
     {
       id: "galilee",
@@ -150,62 +148,152 @@ export default function App() {
     }
   ];
 
-  // 景點手繪風插畫示意圖的後台數據
-  const landmarkIllustrations = {
+  // 每個城市景點的「精緻日系手繪風 SVG 插畫」
+  const getLandmarkIllustration = (key) => {
+    switch (key) {
+      case 'prague':
+        return (
+          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#8c6d4f] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {/* 天文鐘與老城廣場塔樓 */}
+            <path d="M35 85 L35 40 L50 20 L65 40 L65 85 Z" fill="#fcf5e8" />
+            <path d="M50 20 L50 10 M47 10 L53 10" strokeWidth="2" />
+            <circle cx="50" cy="50" r="10" fill="#fff" />
+            <circle cx="50" cy="50" r="6" stroke="#c29c63" />
+            <path d="M50 50 L50 46 M50 50 L54 52" stroke="#6b7a72" />
+            <path d="M30 40 Q50 30 70 40" stroke="#d16a5c" strokeWidth="2" />
+            <path d="M20 85 L80 85" strokeWidth="1" />
+          </svg>
+        );
+      case 'hallstatt':
+        return (
+          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#5b7a72] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {/* 仙境湖畔木屋與山脈 */}
+            <path d="M15 65 L45 35 L75 65" fill="#ebf3f0" />
+            <path d="M40 70 L40 50 L65 50 L65 70 Z" fill="#fff" />
+            <path d="M38 50 L67 50 L52 35 Z" fill="#8cb3a3" />
+            <path d="M48 57 H52 M48 63 H52" />
+            <path d="M10 75 Q30 72 50 75 T90 75" stroke="#7cbca5" strokeWidth="2" />
+            <path d="M75 55 L80 48 L85 55" stroke="#9bc4b3" />
+          </svg>
+        );
+      case 'neuschwanstein':
+        return (
+          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#52719a] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {/* 新天鵝堡 */}
+            <path d="M25 80 L25 50 L35 50 L35 80 Z" fill="#e8f0fe" />
+            <path d="M30 50 L30 35 L25 35 L30 20 L35 35 L30 35 Z" fill="#9fbcf7" />
+            <path d="M45 80 L45 30 L60 30 L60 80 Z" fill="#e8f0fe" />
+            <path d="M52.5 30 L52.5 15 L45 15 L52.5 2 L60 15 L52.5 15 Z" fill="#9fbcf7" />
+            <path d="M65 80 L65 45 L75 45 L75 80 Z" fill="#e8f0fe" />
+            <circle cx="52.5" cy="45" r="4" fill="#fff" />
+            <path d="M15 80 L85 80" />
+          </svg>
+        );
+      case 'konigssee':
+        return (
+          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#4d8f96] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {/* 國王湖遊船與迴音群山 */}
+            <path d="M15 45 Q30 35 45 45 T75 45" stroke="#a5e2e8" />
+            <path d="M25 70 L75 70 L80 60 L20 60 Z" fill="#e5f6f8" />
+            <path d="M50 60 L50 40 L65 48 Z" fill="#8ad1d7" />
+            <path d="M10 75 Q50 80 90 75" stroke="#8ad1d7" strokeWidth="2" />
+            <circle cx="35" cy="65" r="2.5" fill="#fff" />
+            <circle cx="45" cy="65" r="2.5" fill="#fff" />
+          </svg>
+        );
+      case 'vienna':
+        return (
+          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#8f5d7f] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {/* 巴洛克宮殿與音符 */}
+            <path d="M20 75 L20 45 L80 45 L80 75 Z" fill="#faf0f6" />
+            <path d="M15 45 H85 L50 25 Z" fill="#dfb1d2" />
+            <path d="M35 75 V60 H45 V75" />
+            <path d="M55 75 V60 H65 V75" />
+            {/* 音符 */}
+            <circle cx="78" cy="22" r="3" fill="currentColor" />
+            <path d="M81 22 V12 Q85 15 88 12" />
+            <path d="M10 75 H90" strokeWidth="1" />
+          </svg>
+        );
+      case 'ceskyKrumlov':
+        return (
+          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#9a7d3a] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {/* 庫倫洛夫童話高塔與S型河道 */}
+            <path d="M40 75 L40 35 L60 35 L60 75 Z" fill="#fcf7e8" />
+            <path d="M35 35 L65 35 L50 15 Z" fill="#e5cd90" />
+            <circle cx="50" cy="45" r="3" fill="#fff" />
+            <path d="M15 82 Q35 72 50 82 T85 82" stroke="#e5cd90" strokeWidth="2.5" />
+            <path d="M25 65 H32 V75 H25 Z" fill="#fff" strokeWidth="1" />
+          </svg>
+        );
+      case 'salzburg':
+        return (
+          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#6c675f] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {/* 薩爾斯堡要塞與巴洛克穹頂 */}
+            <path d="M25 55 L35 35 H65 L75 55 Z" fill="#f4f3f0" />
+            <path d="M30 55 V75 H70 V55 Z" fill="#f4f3f0" />
+            <path d="M50 35 V20" />
+            <circle cx="50" cy="35" r="8" fill="#cbc2b4" />
+            <path d="M15 75 H85" strokeWidth="1" />
+          </svg>
+        );
+      case 'munich':
+        return (
+          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#b07435] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {/* 慕尼黑市政廳尖塔與啤酒杯 */}
+            <path d="M35 75 V45 L50 25 L65 45 V75 Z" fill="#fff7ed" />
+            <path d="M45 25 L50 10 L55 25 Z" fill="#fed7aa" />
+            <circle cx="50" cy="50" r="4" stroke="currentColor" />
+            {/* 啤酒杯 */}
+            <path d="M72 75 V55 H85 V75 Z" fill="#fed7aa" />
+            <path d="M85 60 H90 V70 H85" />
+            <path d="M70 55 Q78 50 87 55" strokeWidth="2" stroke="currentColor" />
+          </svg>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const landmarkDetails = {
     prague: {
       name: "布拉格・天文鐘與老城廣場",
-      emoji: "🏰",
-      color: "bg-[#fcf5e8] border-[#dfbe91]",
-      desc: "百塔之城，在查理大橋漫步聆聽街頭藝人演奏，彷彿步入中世紀時光隧道。",
+      desc: "百塔之城。漫步在查理大橋聆聽街頭藝人，彷彿步入中世紀時光隧道。",
       tag: "紅色屋頂洋房 ｜ 浪漫黃昏"
     },
     hallstatt: {
       name: "哈修塔特・仙境湖畔木屋",
-      emoji: "🏔️",
-      color: "bg-[#ebf3f0] border-[#9bc4b3]",
-      desc: "世界最美明信片小鎮。阿爾卑斯山倒映在清澈湖水，清晨時分雲霧繚繞極度夢幻。",
+      desc: "世界最美湖畔小鎮。清晨時分雲霧繚繞，阿爾卑斯群山倒映極度夢幻。",
       tag: "湖畔仙境 ｜ 世界遺產"
     },
     neuschwanstein: {
       name: "新天鵝堡・童話森林城堡",
-      emoji: "🌲",
-      color: "bg-[#e8f0fe] border-[#9fbcf7]",
-      desc: "迪士尼城堡的靈感原型。佇立於峭壁群山之中，被濃密翠綠的針葉林環繞。",
+      desc: "迪士尼城堡的靈感原型。佇立於峭壁群山之中，被濃密綠林環繞。",
       tag: "夢幻古堡 ｜ 世紀經典"
     },
     konigssee: {
       name: "國王湖・翡翠般透亮遊船",
-      emoji: "⛵",
-      color: "bg-[#e5f6f8] border-[#8ad1d7]",
-      desc: "德國最乾淨、最深的高山湖泊。當船夫在迴音壁吹響喇叭，群山迴盪的笛音令人震撼。",
+      desc: "德國最乾淨、最深的高山湖泊。當船夫吹響喇叭，群山迴盪令人震撼。",
       tag: "絕美遊船 ｜ 純淨無瑕"
     },
     vienna: {
-      name: "維也納・熊布朗宮與藝術宮殿",
-      emoji: "🎻",
-      color: "bg-[#faf0f6] border-[#dfb1d2]",
-      desc: "音樂之都。漫步在雄偉巴洛克皇宮花園，一邊品嚐道地薩赫蛋糕與維也納咖啡。",
+      name: "維也納・熊布朗宮藝術殿堂",
+      desc: "音樂之都。漫步在雄偉巴洛克皇宮花園，品嚐道地薩赫蛋糕與咖啡。",
       tag: "音樂殿堂 ｜ 皇家巴洛克"
     },
     ceskyKrumlov: {
       name: "庫倫洛夫・護城河童話古城",
-      emoji: "🏡",
-      color: "bg-[#fcf7e8] border-[#e5cd90]",
-      desc: "S型伏爾塔瓦河環繞的童話小鎮。紅瓦黃牆交錯，登上古堡高塔可鳥瞰整座迷人古城。",
+      desc: "S型伏爾塔瓦河環繞的童話小鎮。紅瓦黃牆交編，鳥瞰迷人波西米亞風。",
       tag: "波西米亞風 ｜ 童話小鎮"
     },
     salzburg: {
-      name: "薩爾斯堡・莫札特故鄉與音之樂",
-      emoji: "🎵",
-      color: "bg-[#f4f3f0] border-[#cbc2b4]",
-      desc: "電影《真善美》拍攝地。舊城區巴洛克穹頂林立，充滿濃郁的古典音樂氣息。",
+      name: "薩爾斯堡・莫札特之鄉",
+      desc: "電影《真善美》拍攝地。舊城區巴洛克穹頂林立，富含古典音樂氣息。",
       tag: "巴洛克穹頂 ｜ 莫札特故鄉"
     },
     munich: {
-      name: "慕尼黑・巴伐利亞與啤酒慶典",
-      emoji: "🍺",
-      color: "bg-[#fff7ed] border-[#fed7aa]",
-      desc: "巴伐利亞首府。壯麗的市政廳與新文藝復興式廣場，散發著活力四射的德式生活美學。",
+      name: "慕尼黑・巴伐利亞美學",
+      desc: "巴伐利亞首府。壯麗的市政廳與大廣場，散發著活力四射的德式生活美學。",
       tag: "巴伐利亞風情 ｜ 壯麗市政廳"
     }
   };
@@ -251,6 +339,18 @@ export default function App() {
   };
 
   const [activeTab, setActiveTab] = useState("dashboard");
+
+  // 輔助函式：優化後的矩陣單元格渲染
+  const renderMatrixCell = (val) => {
+    if (!val) return <span className="text-[#cac1b4]">✗</span>;
+    if (val.startsWith("✓")) {
+      return <span className="text-emerald-600 font-bold">✓</span>;
+    }
+    if (val.startsWith("△")) {
+      return <span className="text-amber-500 font-bold">△</span>;
+    }
+    return <span className="text-[#cac1b4]">✗</span>;
+  };
 
   return (
     <div className="min-h-screen bg-[#faf8f5] text-[#3c3a36] font-sans antialiased">
@@ -308,7 +408,6 @@ export default function App() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
             {/* 左側：參數調節面板 */}
-            {}
             <section className="lg:col-span-4 bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm space-y-5 self-start">
               <div className="flex items-center justify-between border-b border-[#f3f1eb] pb-3">
                 <h2 className="text-sm font-bold flex items-center gap-1.5">
@@ -388,7 +487,6 @@ export default function App() {
             <section className="lg:col-span-8 space-y-6">
               
               {/* 日系手繪地圖 */}
-              {}
               <div className="bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm">
                 <div className="flex items-center justify-between border-b border-[#f3f1eb] pb-3 mb-3">
                   <h3 className="text-xs font-bold flex items-center gap-1.5">
@@ -451,13 +549,12 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 【獨家新增】：動態生成景點精緻插畫圖卡 */}
-              {}
+              {/* 行程「核心景點手繪風圖卡」 */}
               <div className="bg-[#fcfbf9] border border-[#eae5db] rounded-2xl p-5">
                 <div className="border-b border-[#eeece6] pb-2 mb-4">
                   <h4 className="text-sm font-bold text-[#2c2a26] font-serif flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4 text-[#d1a153]" /> 
-                    {activeTour.agency} 行程「核心景點手繪風示意插畫」
+                    {activeTour.agency} 行程「核心景點手繪風圖卡」
                   </h4>
                   <p className="text-[11px] text-[#8c857b] mt-0.5">
                     此團造訪的精華美景一覽！每張圖卡皆為精緻日系手帳風格示意圖。
@@ -466,21 +563,23 @@ export default function App() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {activeTour.coordinates.map(cityKey => {
-                    const item = landmarkIllustrations[cityKey];
+                    const item = landmarkDetails[cityKey];
                     if (!item) return null;
                     return (
                       <div 
                         key={cityKey} 
-                        className={`p-3.5 rounded-xl border transition-all duration-300 hover:shadow-md ${item.color} flex flex-col justify-between`}
+                        className="p-4 rounded-xl border border-[#eae5db] bg-white hover:shadow-md transition-all duration-300 flex flex-col justify-between"
                       >
                         <div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-2xl">{item.emoji}</span>
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/70 border text-[#7c756b]">
+                          <div className="text-center py-2 bg-[#faf8f5] rounded-lg border border-[#f0ece5] mb-3">
+                            {getLandmarkIllustration(cityKey)}
+                          </div>
+                          <div className="flex items-center justify-between mt-1">
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#eeece6] text-[#7c756b] font-medium">
                               {item.tag}
                             </span>
                           </div>
-                          <h5 className="text-xs font-bold text-[#3c3a36] mt-2 font-serif">{item.name}</h5>
+                          <h5 className="text-xs font-bold text-[#3c3a36] mt-2.5 font-serif">{item.name}</h5>
                           <p className="text-[10px] text-[#7c756b] mt-1.5 leading-relaxed font-sans">{item.desc}</p>
                         </div>
                       </div>
@@ -490,7 +589,6 @@ export default function App() {
               </div>
 
               {/* 試算比較表 */}
-              {}
               <div className="bg-white border border-[#eae5db] rounded-2xl p-4 shadow-sm overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -549,7 +647,6 @@ export default function App() {
               </div>
 
               {/* 預算比例圖 */}
-              {}
               <div className="bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm">
                 <h4 className="text-xs font-bold text-[#3c3a36] mb-3 flex items-center gap-1.5">
                   <TrendingUp className="w-4 h-4 text-[#6b7a72]" /> 團費 vs 額外估算雜支 (比例圖)
@@ -561,7 +658,7 @@ export default function App() {
                     return (
                       <div key={tour.id} className="flex items-center gap-2">
                         <div className="w-16 text-[10px] font-semibold text-[#5c564c] truncate">{tour.agency}</div>
-                        <div className="flex-1 h-4.5 rounded-full overflow-hidden flex bg-[#eeece6]">
+                        <div className="flex-1 h-5 rounded-full overflow-hidden flex bg-[#eeece6]">
                           <div style={{ width: `${basePct}%` }} className="bg-[#6b7a72] h-full flex items-center justify-center text-[8px] text-white font-bold transition-all duration-300">
                             {basePct > 40 && `團費 ${Math.round(basePct)}%`}
                           </div>
@@ -583,7 +680,6 @@ export default function App() {
         )}
 
         {/* ================= TAB 2: 景點與評價矩陣 ================= */}
-        {}
         {activeTab === "matrix" && (
           <div className="bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm space-y-6">
             
@@ -643,7 +739,6 @@ export default function App() {
       </main>
 
       {/* 頁尾 */}
-      {}
       <footer className="bg-white border-t border-[#eae5db] mt-12 py-8">
         <div className="max-w-6xl mx-auto px-4 text-center text-xs text-[#8c857b] space-y-2">
           <p className="font-bold text-[#5c564c]">奧捷德旅行行程互動手冊 ── 旅のしおり (手帳版)</p>
@@ -652,19 +747,8 @@ export default function App() {
             <span>大智預祝您與心愛的旅伴擁有一趟美好的歐洲浪漫之旅！</span>
           </div>
         </div>
-      </footer>
+      </header>
 
     </div>
   );
-}
-
-// 輔助函式：簡約渲染景點表格單元格
-function renderMatrixCell(val) {
-  if (val.startsWith("✓")) {
-    return <span className="text-emerald-600 font-bold">✓</span>;
-  }
-  if (val.startsWith("△")) {
-    return <span className="text-amber-500 font-bold">△</span>;
-  }
-  return <span className="text-[#cac1b4]">✗</span>;
 }
