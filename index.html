@@ -1,754 +1,636 @@
-import React, { useState, useMemo } from 'react';
-import { 
-  Settings, 
-  MapPin, 
-  Check, 
-  X, 
-  TrendingUp, 
-  Compass, 
-  Layers, 
-  RotateCcw,
-  Sparkles,
-  Heart,
-  ChevronRight,
-  Info
-} from 'lucide-react';
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>歐洲聖誕市集．旅程花費比較</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@300;400;500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2ECDE;
+  --paper-2:#FBF7EC;
+  --paper-3:#F7F1E3;
+  --ink:#2C2823;
+  --ink-2:#6E665A;
+  --ink-3:#9A9081;
+  --line:#E0D7C4;
+  --line-2:#D2C7AE;
+  --shu:#BE4F3A;        /* 朱 persimmon */
+  --shu-soft:#D98E72;
+  --ai:#3C5A6B;         /* 藍 indigo */
+  --ai-soft:#7A98A6;
+  --matcha:#7E8C57;     /* 抹茶 sage */
+  --kincha:#C29A45;     /* 金茶 gold */
+  --shadow:0 1px 2px rgba(44,40,35,.04),0 8px 24px rgba(44,40,35,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Noto Sans TC",sans-serif;
+  color:var(--ink);
+  background:var(--paper);
+  line-height:1.7;
+  font-weight:400;
+  -webkit-font-smoothing:antialiased;
+  letter-spacing:.01em;
+  position:relative;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(rgba(120,108,88,.05) 1px,transparent 1px);
+  background-size:22px 22px;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+.num{font-family:"Zen Maru Gothic",sans-serif;font-feature-settings:"tnum"}
+.serif{font-family:"Noto Serif TC",serif}
 
-export default function App() {
-  // 精簡核心參數
-  const [assumptions, setAssumptions] = useState({
-    rate: 35, // 歐元匯率
-    travelers: 2, // 同行人數
-    selfCaterMealCost: 1200, // 自理餐平均 (NT$/餐)
-    souvenirs: 10000, // 伴手禮預算 (NT$/人)
-    dailyTip: 12 // 每日領隊小費 (€/人/天)
+/* ---------- HERO ---------- */
+header{position:relative;overflow:hidden}
+.hero-art{display:block;width:100%;height:auto}
+.hero-text{
+  position:absolute;left:0;right:0;top:0;
+  padding:48px 24px 0;text-align:center;
+}
+.eyebrow{
+  display:inline-block;font-family:"Zen Maru Gothic",sans-serif;
+  letter-spacing:.42em;font-size:12px;color:var(--shu);
+  font-weight:500;margin-bottom:14px;padding-left:.42em;
+}
+.eyebrow::before,.eyebrow::after{content:"—";opacity:.5;margin:0 12px}
+h1{
+  font-family:"Noto Serif TC",serif;font-weight:900;
+  font-size:clamp(28px,5.2vw,52px);line-height:1.15;color:var(--ink);
+  letter-spacing:.04em;
+}
+.hero-sub{
+  margin-top:14px;color:var(--ink-2);font-size:clamp(13px,1.6vw,16px);
+  font-weight:300;letter-spacing:.08em;
+}
+.hero-tags{margin-top:22px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.htag{
+  font-family:"Zen Maru Gothic",sans-serif;font-size:12px;
+  background:rgba(251,247,236,.78);border:1px solid var(--line-2);
+  color:var(--ink-2);padding:5px 14px;border-radius:40px;backdrop-filter:blur(2px);
+}
+
+/* ---------- SECTION ---------- */
+section{padding:64px 0 8px}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:8px}
+.sec-no{font-family:"Zen Maru Gothic",sans-serif;font-size:13px;color:var(--shu);letter-spacing:.2em;font-weight:700}
+.sec-title{font-family:"Noto Serif TC",serif;font-weight:700;font-size:clamp(22px,3vw,30px);letter-spacing:.04em}
+.sec-desc{color:var(--ink-2);font-size:14px;font-weight:300;margin:6px 0 28px;max-width:62ch;letter-spacing:.04em}
+.divider{height:1px;background:linear-gradient(90deg,var(--line-2),transparent);margin:6px 0 0}
+
+/* ---------- ASSUMPTIONS ---------- */
+.assump-panel{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:18px;
+  padding:28px 28px 22px;box-shadow:var(--shadow);position:relative;
+}
+.assump-panel::before{
+  content:"前提条件";position:absolute;top:-12px;left:24px;
+  font-family:"Zen Maru Gothic",sans-serif;font-size:12px;letter-spacing:.2em;
+  background:var(--shu);color:#fff;padding:3px 14px;border-radius:30px;
+}
+.assump-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));
+  gap:16px 22px;margin-top:8px;
+}
+.field label{display:block;font-size:12.5px;color:var(--ink-2);margin-bottom:5px;letter-spacing:.02em}
+.field .unit{color:var(--ink-3);font-size:11px}
+.input-row{display:flex;align-items:center;gap:8px}
+.input-row input{
+  width:100%;font-family:"Zen Maru Gothic",sans-serif;font-size:18px;
+  color:var(--ai);font-weight:700;background:var(--paper-3);
+  border:1px solid var(--line-2);border-bottom:2px solid var(--ai-soft);
+  border-radius:8px;padding:8px 12px;transition:.18s;
+}
+.input-row input:focus{outline:none;border-bottom-color:var(--ai);background:#fff;box-shadow:0 0 0 3px rgba(60,90,107,.1)}
+.field.bool .toggle{display:flex;gap:6px}
+.assump-foot{margin-top:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.assump-note{font-size:11.5px;color:var(--ink-3);line-height:1.6}
+.btn-reset{
+  font-family:"Zen Maru Gothic",sans-serif;font-size:13px;cursor:pointer;
+  background:none;border:1px solid var(--line-2);color:var(--ink-2);
+  padding:7px 18px;border-radius:30px;transition:.18s;
+}
+.btn-reset:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* ---------- CONTROLS ---------- */
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 22px}
+.ctrl-label{font-size:12.5px;color:var(--ink-3);letter-spacing:.06em}
+.seg{display:inline-flex;background:var(--paper-2);border:1px solid var(--line);border-radius:30px;padding:3px;gap:2px}
+.seg button{
+  font-family:"Zen Maru Gothic",sans-serif;font-size:12.5px;cursor:pointer;
+  border:none;background:none;color:var(--ink-2);padding:6px 16px;border-radius:24px;transition:.18s;
+}
+.seg button.on{background:var(--ink);color:var(--paper)}
+
+/* ---------- CHART ---------- */
+.chart{background:var(--paper-2);border:1px solid var(--line);border-radius:18px;padding:26px 28px;box-shadow:var(--shadow);margin-bottom:36px}
+.bar-row{display:grid;grid-template-columns:130px 1fr auto;align-items:center;gap:14px;padding:7px 0}
+.bar-name{font-size:13px;text-align:right;color:var(--ink-2);line-height:1.3}
+.bar-name b{display:block;color:var(--ink);font-weight:500;font-size:13.5px}
+.bar-track{height:26px;background:var(--paper-3);border-radius:7px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:7px;transition:width .6s cubic-bezier(.2,.8,.2,1);background:linear-gradient(90deg,var(--ai-soft),var(--ai))}
+.bar-fill.best{background:linear-gradient(90deg,var(--shu-soft),var(--shu))}
+.bar-val{font-family:"Zen Maru Gothic",sans-serif;font-size:14px;font-weight:700;color:var(--ink);min-width:88px;text-align:right}
+.bar-val.best{color:var(--shu)}
+
+/* ---------- CARDS ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:20px}
+.card{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:18px;
+  overflow:hidden;box-shadow:var(--shadow);transition:.25s;display:flex;flex-direction:column;
+}
+.card:hover{transform:translateY(-3px);box-shadow:0 4px 10px rgba(44,40,35,.07),0 18px 40px rgba(44,40,35,.1)}
+.card-top{padding:20px 22px 16px;position:relative;border-bottom:1px dashed var(--line-2)}
+.badge{position:absolute;top:16px;right:18px;font-family:"Zen Maru Gothic",sans-serif;font-size:10.5px;letter-spacing:.08em;padding:3px 11px;border-radius:30px;font-weight:700}
+.badge.cheap{background:var(--shu);color:#fff}
+.badge.value{background:var(--matcha);color:#fff}
+.agency{display:flex;align-items:center;gap:10px}
+.agency-mark{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-family:"Noto Serif TC",serif;font-weight:900;font-size:17px;color:#fff;flex-shrink:0}
+.agency-name{font-family:"Noto Serif TC",serif;font-weight:700;font-size:18px;letter-spacing:.04em}
+.route{margin-top:11px;font-size:13.5px;color:var(--ink-2);line-height:1.55;min-height:42px}
+.country-tag{display:inline-block;font-family:"Zen Maru Gothic",sans-serif;font-size:11px;color:var(--ai);background:rgba(60,90,107,.09);padding:2px 9px;border-radius:20px;margin-top:6px}
+.tip-tag{font-family:"Zen Maru Gothic",sans-serif;font-size:11px;margin-left:6px;padding:2px 9px;border-radius:20px}
+.tip-y{color:var(--matcha);background:rgba(126,140,87,.13)}
+.tip-n{color:var(--ink-3);background:var(--paper-3)}
+.card-figs{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+.fig{background:var(--paper-2);padding:14px 20px}
+.fig.full{grid-column:1/-1;background:var(--paper-3)}
+.fig-label{font-size:11px;color:var(--ink-3);letter-spacing:.04em}
+.fig-val{font-family:"Zen Maru Gothic",sans-serif;font-weight:700;font-size:21px;color:var(--ink);margin-top:2px}
+.fig-val small{font-size:12px;color:var(--ink-3);font-weight:400;margin-right:2px}
+.fig.hl .fig-val{color:var(--shu)}
+.detail-toggle{
+  text-align:center;padding:11px;cursor:pointer;font-family:"Zen Maru Gothic",sans-serif;
+  font-size:12.5px;color:var(--ai);background:var(--paper-2);border-top:1px solid var(--line);user-select:none;transition:.18s;
+}
+.detail-toggle:hover{background:var(--paper-3)}
+.detail{max-height:0;overflow:hidden;transition:max-height .35s ease;background:var(--paper-3)}
+.detail.open{max-height:420px}
+.detail-in{padding:6px 22px 18px}
+.dline{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px dotted var(--line-2)}
+.dline:last-child{border-bottom:none}
+.dline span:first-child{color:var(--ink-2)}
+.dline .num{color:var(--ink);font-weight:500}
+.dline.neg .num{color:var(--matcha)}
+.dline.sum{font-weight:700;border-top:1px solid var(--line-2);margin-top:4px;padding-top:9px}
+.dline.sum .num{color:var(--shu);font-size:15px}
+.note{font-size:11.5px;color:var(--ink-3);padding:10px 0 0;line-height:1.55}
+
+/* ---------- MATRIX ---------- */
+.matrix-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:var(--paper-2);box-shadow:var(--shadow)}
+table.matrix{border-collapse:collapse;width:100%;min-width:880px;font-size:12.5px}
+table.matrix th,table.matrix td{padding:11px 10px;text-align:center;border-bottom:1px solid var(--line);vertical-align:middle}
+table.matrix thead th{position:sticky;top:0;background:var(--paper-3);font-family:"Noto Serif TC",serif;font-weight:700;font-size:12.5px;z-index:2;border-bottom:2px solid var(--line-2)}
+table.matrix th.feat,table.matrix td.feat{text-align:left;position:sticky;left:0;background:var(--paper-2);z-index:1;font-weight:500;color:var(--ink);min-width:150px;box-shadow:1px 0 0 var(--line)}
+table.matrix thead th.feat{background:var(--paper-3);z-index:3}
+table.matrix tr:hover td{background:rgba(190,79,58,.035)}
+table.matrix tr:hover td.feat{background:var(--paper-3)}
+.yes{color:var(--matcha);font-weight:700}
+.no{color:var(--ink-3);opacity:.6}
+.maybe{color:var(--kincha);font-weight:700}
+.dash{color:var(--ink-3);opacity:.4}
+.cell-note{display:block;font-size:10px;color:var(--ink-3);margin-top:1px;font-weight:400;line-height:1.3}
+.feature-icon{display:inline-block;vertical-align:middle;margin-right:7px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--ink-2)}
+.legend span b{font-family:"Zen Maru Gothic",sans-serif;margin-right:4px}
+
+/* ---------- REVIEWS ---------- */
+.summary-box{background:var(--paper-2);border-left:3px solid var(--shu);border-radius:0 14px 14px 0;padding:18px 24px;margin-bottom:28px;box-shadow:var(--shadow)}
+.summary-box .stitle{font-family:"Zen Maru Gothic",sans-serif;font-size:12px;color:var(--shu);letter-spacing:.1em;margin-bottom:4px}
+.summary-box p{font-size:14px;color:var(--ink);font-weight:300;letter-spacing:.02em}
+.reviews{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+.rev{background:var(--paper-2);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow)}
+.rev-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.rev-name{font-family:"Noto Serif TC",serif;font-weight:700;font-size:17px}
+.rev-pos{font-size:12px;color:var(--ai);font-weight:300}
+.rev-block{margin-top:12px}
+.rev-block .lab{font-family:"Zen Maru Gothic",sans-serif;font-size:11px;letter-spacing:.06em;display:inline-block;padding:2px 9px;border-radius:20px;margin-bottom:5px}
+.lab.pro{color:var(--matcha);background:rgba(126,140,87,.12)}
+.lab.con{color:var(--shu);background:rgba(190,79,58,.1)}
+.lab.voice{color:var(--ai);background:rgba(60,90,107,.1)}
+.lab.fit{color:var(--kincha);background:rgba(194,154,69,.13)}
+.rev-block p{font-size:12.8px;color:var(--ink-2);line-height:1.65}
+.rev-fit{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line-2);font-size:12.8px}
+.rev-fit b{color:var(--ink);font-weight:500}
+
+/* ---------- FOOTER ---------- */
+footer{margin-top:64px;padding:40px 0 60px;border-top:1px solid var(--line);text-align:center}
+.foot-mark{font-family:"Noto Serif TC",serif;font-size:15px;color:var(--ink);letter-spacing:.1em}
+.foot-sub{font-size:11.5px;color:var(--ink-3);margin-top:8px;line-height:1.7;letter-spacing:.04em}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--shu);margin:0 8px;vertical-align:middle}
+
+@media(max-width:680px){
+  .hero-text{padding-top:30px}
+  .bar-row{grid-template-columns:96px 1fr;gap:10px}
+  .bar-val{grid-column:2;text-align:left;min-width:0}
+  .card-figs .fig{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header>
+  <svg class="hero-art" viewBox="0 0 1200 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="歐洲聖誕小鎮示意圖">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#EFE7D6"/><stop offset="1" stop-color="#F2ECDE"/>
+      </linearGradient>
+      <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#E7DEC9"/><stop offset="1" stop-color="#E0D5BC"/>
+      </linearGradient>
+    </defs>
+    <rect width="1200" height="440" fill="url(#sky)"/>
+    <!-- moon -->
+    <circle cx="985" cy="98" r="40" fill="#FBF7EC"/>
+    <circle cx="970" cy="88" r="40" fill="url(#sky)"/>
+    <!-- distant hills -->
+    <path d="M0 300 Q180 232 360 286 T720 270 T1080 282 T1200 268 V440 H0 Z" fill="url(#hill)"/>
+    <path d="M0 332 Q220 280 440 322 T900 312 T1200 326 V440 H0 Z" fill="#DAD0B6"/>
+    <!-- snow ground -->
+    <path d="M0 372 Q300 350 600 366 T1200 360 V440 H0 Z" fill="#FBF7EC"/>
+    <!-- fir trees left -->
+    <g fill="#7E8C57">
+      <path d="M120 360 l-26 0 18 -26 -13 0 16 -24 -11 0 16 -24 16 24 -11 0 16 24 -13 0 18 26 -26 0 z" opacity=".9"/>
+      <path d="M168 366 l-20 0 14 -20 -10 0 12 -19 -8 0 12 -18 12 18 -8 0 12 19 -10 0 14 20 -20 0 z" opacity=".75"/>
+    </g>
+    <rect x="116" y="360" width="6" height="14" fill="#8A6B4A"/>
+    <rect x="160" y="366" width="5" height="11" fill="#8A6B4A"/>
+    <!-- town silhouette gabled houses -->
+    <g>
+      <rect x="300" y="262" width="78" height="110" fill="#C9603F"/>
+      <path d="M300 262 L339 224 L378 262 Z" fill="#A94A2E"/>
+      <rect x="316" y="290" width="16" height="20" fill="#F2ECDE"/><rect x="346" y="290" width="16" height="20" fill="#F2ECDE"/>
+      <rect x="328" y="330" width="22" height="42" fill="#7A4A30"/>
+
+      <rect x="386" y="240" width="64" height="132" fill="#E2C16A"/>
+      <path d="M386 240 L418 206 L450 240 Z" fill="#C29A45"/>
+      <rect x="400" y="262" width="14" height="18" fill="#F2ECDE"/><rect x="424" y="262" width="14" height="18" fill="#F2ECDE"/>
+      <rect x="400" y="298" width="14" height="18" fill="#F2ECDE"/><rect x="424" y="298" width="14" height="18" fill="#F2ECDE"/>
+
+      <rect x="458" y="276" width="60" height="96" fill="#7A98A6"/>
+      <path d="M458 276 L488 246 L518 276 Z" fill="#3C5A6B"/>
+      <rect x="472" y="298" width="14" height="18" fill="#F2ECDE"/><rect x="494" y="298" width="14" height="18" fill="#F2ECDE"/>
+    </g>
+    <!-- clock tower (center) -->
+    <g>
+      <rect x="566" y="150" width="74" height="222" fill="#EFE6D2"/>
+      <rect x="566" y="150" width="74" height="222" fill="none" stroke="#D2C7AE" stroke-width="2"/>
+      <path d="M560 150 L603 96 L646 150 Z" fill="#BE4F3A"/>
+      <path d="M603 96 L603 70" stroke="#C29A45" stroke-width="3"/><circle cx="603" cy="66" r="5" fill="#C29A45"/>
+      <circle cx="603" cy="192" r="22" fill="#FBF7EC" stroke="#3C5A6B" stroke-width="2.5"/>
+      <line x1="603" y1="192" x2="603" y2="178" stroke="#3C5A6B" stroke-width="2.5"/>
+      <line x1="603" y1="192" x2="614" y2="197" stroke="#3C5A6B" stroke-width="2.5"/>
+      <rect x="588" y="232" width="14" height="22" fill="#7A4A30"/><rect x="606" y="232" width="14" height="22" fill="#7A4A30"/>
+      <rect x="592" y="300" width="22" height="72" fill="#7A4A30"/>
+      <path d="M592 300 q11 -12 22 0 Z" fill="#5e3920"/>
+    </g>
+    <!-- church spire right -->
+    <g>
+      <rect x="688" y="248" width="58" height="124" fill="#B58E6B"/>
+      <path d="M688 248 L717 208 L746 248 Z" fill="#8A6B4A"/>
+      <rect x="708" y="278" width="18" height="34" rx="9" fill="#F2ECDE"/>
+      <rect x="760" y="220" width="20" height="152" fill="#9C7A57"/>
+      <path d="M760 220 L770 170 L780 220 Z" fill="#7A4A30"/>
+    </g>
+    <!-- market stalls -->
+    <g>
+      <rect x="828" y="318" width="92" height="54" fill="#EFE6D2"/>
+      <path d="M820 318 h108 l-10 -18 h-88 z" fill="#BE4F3A"/>
+      <path d="M820 318 h108" stroke="#A94A2E" stroke-width="3"/>
+      <rect x="838" y="330" width="72" height="6" fill="#C29A45" opacity=".5"/>
+      <circle cx="848" cy="306" r="3" fill="#C29A45"/><circle cx="874" cy="304" r="3" fill="#C29A45"/><circle cx="900" cy="306" r="3" fill="#C29A45"/>
+
+      <rect x="950" y="328" width="78" height="44" fill="#EFE6D2"/>
+      <path d="M944 328 h90 l-9 -16 h-72 z" fill="#7E8C57"/>
+    </g>
+    <!-- fir trees right -->
+    <g fill="#7E8C57">
+      <path d="M1078 368 l-30 0 21 -30 -15 0 19 -28 -13 0 18 -27 18 27 -13 0 19 28 -15 0 21 30 -30 0 z"/>
+      <path d="M1130 372 l-22 0 15 -22 -11 0 14 -20 -9 0 13 -20 13 20 -9 0 14 20 -11 0 15 22 -22 0 z" opacity=".8"/>
+    </g>
+    <rect x="1072" y="368" width="6" height="14" fill="#8A6B4A"/>
+    <!-- snowflakes -->
+    <g fill="#FBF7EC" opacity=".9">
+      <circle cx="180" cy="120" r="4"/><circle cx="320" cy="80" r="3"/><circle cx="500" cy="140" r="3.5"/>
+      <circle cx="760" cy="100" r="3"/><circle cx="1040" cy="200" r="4"/><circle cx="240" cy="200" r="3"/>
+      <circle cx="660" cy="60" r="2.5"/><circle cx="880" cy="160" r="3"/><circle cx="430" cy="70" r="2.5"/>
+      <circle cx="1120" cy="120" r="3"/><circle cx="100" cy="240" r="3"/><circle cx="560" cy="80" r="2.5"/>
+    </g>
+  </svg>
+  <div class="hero-text">
+    <span class="eyebrow">EUROPE · WINTER · 2025</span>
+    <h1>歐洲聖誕市集<br>旅程花費比較</h1>
+    <p class="hero-sub">奧捷・德奧捷・義大利 ── 8 條路線，含小費、自理餐、雜支的真實兩人總花費</p>
+    <div class="hero-tags">
+      <span class="htag">兩人成行</span>
+      <span class="htag">含所有隱藏成本</span>
+      <span class="htag">可調整前提即時重算</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ 假設前提 ============ -->
+  <section id="assump">
+    <div class="sec-head"><span class="sec-no">01</span><h2 class="sec-title">假設前提</h2></div>
+    <p class="sec-desc">調整下方的<b style="color:var(--ai)">藍色數字</b>，下面所有花費、長條圖與卡片都會即時重新計算。團費為各官網起價／估價，依出發日浮動。</p>
+    <div class="assump-panel">
+      <div class="assump-grid" id="assumpGrid"></div>
+      <div class="assump-foot">
+        <p class="assump-note">※ 持效期足夠的護照可填 0；新辦／換發規費約 1,600。　※ 旅平險＋不便險依保額而異。<br>※ 伴手禮每人 1 萬、機場接送 2 人來回 800 已納入計算。</p>
+        <button class="btn-reset" id="resetBtn">↺ 還原預設值</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 花費比較 ============ -->
+  <section id="cost">
+    <div class="sec-head"><span class="sec-no">02</span><h2 class="sec-title">花費比較</h2></div>
+    <p class="sec-desc">所有路線以相同前提換算成「實際要付出的錢」，方便公平比價。旅天下為義大利線（不同目的地、無聖誕市集），僅供改去義大利時參考。</p>
+
+    <div class="controls">
+      <span class="ctrl-label">排序</span>
+      <div class="seg" id="sortSeg">
+        <button data-sort="subtotal" class="on">每人小計 ↑</button>
+        <button data-sort="perday">每人每日 ↑</button>
+        <button data-sort="fee">團費 ↑</button>
+      </div>
+      <span class="ctrl-label" style="margin-left:8px">長條圖</span>
+      <div class="seg" id="metricSeg">
+        <button data-metric="subtotal" class="on">每人小計</button>
+        <button data-metric="twoTotal">兩人總計</button>
+      </div>
+    </div>
+
+    <div class="chart" id="chart"></div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- ============ 景點比較 ============ -->
+  <section id="spots">
+    <div class="sec-head"><span class="sec-no">03</span><h2 class="sec-title">景點比較</h2></div>
+    <p class="sec-desc">以各官網「該出發日」逐日行程為準。亮點較難量化的，請見每團「招牌特色」。</p>
+    <div class="matrix-scroll"><table class="matrix" id="matrix"></table></div>
+    <div class="legend">
+      <span><b class="yes">✓</b>含 / 入內</span>
+      <span><b class="no">✗</b>不含</span>
+      <span><b class="maybe">△</b>通常含或近郊一日遊</span>
+      <span><b class="dash">—</b>義大利線不適用</span>
+    </div>
+  </section>
+
+  <!-- ============ 網路評價 ============ -->
+  <section id="reviews">
+    <div class="sec-head"><span class="sec-no">04</span><h2 class="sec-title">網路評價</h2></div>
+    <p class="sec-desc">彙整 PTT / Dcard / Google / 比較文（2024–2026）。</p>
+    <div class="summary-box">
+      <div class="stitle">共通結論</div>
+      <p>大型旅行社在論壇上「每家都被嫌過」，品質關鍵常在<b>當團導遊／領隊</b>，有運氣成分。建議針對「特定行程＋近一年」查口碑，而非只看品牌。</p>
+    </div>
+    <div class="reviews" id="reviews"></div>
+  </section>
+
+  <footer>
+    <div class="foot-mark">搭波a旅遊記趣<span class="dot"></span>旅程花費比較表</div>
+    <p class="foot-sub">數字為估算工具，實際以各旅行社官網該出發日報價為準。<br>PM by title. Creator by soul.</p>
+  </footer>
+</div>
+
+<script>
+/* ---------- 預設前提 ---------- */
+const DEFAULT_A = {fx:35, tipDay:12, tipTrip:15, meal:1200, pocket:3000, etias:7, transfer:800, gift:10000, passport:0, insurance:1500};
+const A = {...DEFAULT_A};
+
+const A_META = [
+  {k:'fx',        label:'匯率 EUR→TWD',          unit:''},
+  {k:'tipDay',    label:'領隊/司機/導遊小費',     unit:'€/人/天'},
+  {k:'tipTrip',   label:'床頭+行李雜項小費',      unit:'€/人/趟'},
+  {k:'meal',      label:'自理餐平均',             unit:'NT$/餐'},
+  {k:'pocket',    label:'每人自由活動零用',       unit:'NT$/趟'},
+  {k:'etias',     label:'ETIAS',                  unit:'€/人'},
+  {k:'transfer',  label:'機場接送 新竹↔桃園來回', unit:'NT$/2人'},
+  {k:'gift',      label:'伴手禮 / 購物',          unit:'NT$/人'},
+  {k:'passport',  label:'護照（新辦/換發）',      unit:'NT$/人'},
+  {k:'insurance', label:'旅遊平安險加保',         unit:'NT$/人'},
+];
+
+/* ---------- 行程原始資料 ---------- */
+const TRIPS = [
+  {agency:'加利利', route:'奧捷 10 日（深度・5 星連泊）',                          fee:105000, tipIncl:true,  days:10, touring:7.5, meals:3, offset:0,     country:'2 國・奧捷',         note:'冬季入門 $99,900 起（Dcard 實例）；含小費', color:'#BE4F3A'},
+  {agency:'五福',   route:'德奧捷 8 日・聖誕市集（4 星）',                         fee:59900,  tipIncl:false, days:8,  touring:5.5, meals:2, offset:0,     country:'3 國・德奧捷',       note:'官網確認 12/10 出發價',                    color:'#7E8C57'},
+  {agency:'可樂',   route:'奧捷 10 日・聖誕市集・三晚布拉格',                      fee:75900,  tipIncl:false, days:10, touring:7.5, meals:3, offset:-3500, country:'2 國・奧捷',         note:'官網確認；送 €100 已折抵',                 color:'#3C5A6B'},
+  {agency:'東南',   route:'來去聖誕市集・奧捷 10 日',                              fee:78900,  tipIncl:false, days:10, touring:7.5, meals:3, offset:0,     country:'2 國・奧捷',         note:'官網確認 起價',                            color:'#C29A45'},
+  {agency:'山富',   route:'德奧捷仙境 10 日・國王湖＋哈修塔特＋新天鵝堡',          fee:82000,  tipIncl:false, days:10, touring:7.5, meals:3, offset:0,     country:'3 國・德奧捷',       note:'估；早鳥折 2 千後約值',                    color:'#A06A8C'},
+  {agency:'東南',   route:'五星奧捷 10 日・國王湖＋哈斯塔特＋布拉格 5 星連泊',     fee:95000,  tipIncl:false, days:10, touring:7.5, meals:3, offset:0,     country:'2 國・奧捷＋國王湖', note:'估；官網請洽客服',                         color:'#C29A45'},
+  {agency:'雄獅',   route:'德捷奧 10 日・聖誕市集＋國王湖＋哈修塔特',              fee:95000,  tipIncl:false, days:10, touring:7.5, meals:3, offset:0,     country:'3 國・德捷奧',       note:'估；奧捷國王湖版官網 99,900',              color:'#5E7D8C'},
+  {agency:'旅天下', route:'義大利 9 日・四大名城＋天空之城（阿聯酋雙點進出）',     fee:59900,  tipIncl:false, days:9,  touring:6.5, meals:5, offset:0,     country:'1 國・義大利',       note:'官網確認 11/01；★義大利線，非聖誕市集',    color:'#B07A4A'},
+];
+
+/* ---------- 計算 ---------- */
+function calc(t){
+  const tip   = t.tipIncl ? A.tipTrip*A.fx : (A.tipDay*t.days + A.tipTrip)*A.fx;
+  const meal  = t.meals*A.meal;
+  const etias = A.etias*A.fx;
+  const subtotal = t.fee + tip + meal + etias + A.pocket + A.gift + A.passport + A.insurance + t.offset;
+  return {
+    tip, meal, etias, pocket:A.pocket, gift:A.gift, passport:A.passport, insurance:A.insurance, offset:t.offset,
+    subtotal, twoTotal: subtotal*2 + A.transfer, perday: subtotal/t.touring
+  };
+}
+const nt  = v => 'NT$ ' + Math.round(v).toLocaleString('en-US');
+const ntn = v => Math.round(v).toLocaleString('en-US');
+
+let sortKey='subtotal', metricKey='subtotal';
+
+/* ---------- 假設前提輸入 ---------- */
+function buildAssump(){
+  const g=document.getElementById('assumpGrid');
+  g.innerHTML = A_META.map(m=>`
+    <div class="field">
+      <label>${m.label} ${m.unit?`<span class="unit">${m.unit}</span>`:''}</label>
+      <div class="input-row"><input type="number" data-k="${m.k}" value="${A[m.k]}" step="${m.k==='fx'?0.5:(['etias','tipDay','tipTrip'].includes(m.k)?1:100)}"></div>
+    </div>`).join('');
+  g.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input',e=>{
+      const v=parseFloat(e.target.value);
+      A[e.target.dataset.k] = isNaN(v)?0:v;
+      renderAll();
+    });
   });
+}
 
-  const handleReset = () => {
-    setAssumptions({
-      rate: 35,
-      travelers: 2,
-      selfCaterMealCost: 1200,
-      souvenirs: 10000,
-      dailyTip: 12
-    });
-  };
+/* ---------- 長條圖 ---------- */
+function buildChart(){
+  const rows = TRIPS.map(t=>({t, c:calc(t)}));
+  const vals = rows.map(r=>metricKey==='subtotal'?r.c.subtotal:r.c.twoTotal);
+  const max = Math.max(...vals);
+  const min = Math.min(...vals);
+  const sorted = [...rows].sort((a,b)=>(metricKey==='subtotal'?a.c.subtotal-b.c.subtotal:a.c.twoTotal-b.c.twoTotal));
+  document.getElementById('chart').innerHTML = sorted.map(r=>{
+    const v = metricKey==='subtotal'?r.c.subtotal:r.c.twoTotal;
+    const best = v===min;
+    return `<div class="bar-row">
+      <div class="bar-name"><b>${r.t.agency}</b>${r.t.country.split('・')[1]||''}</div>
+      <div class="bar-track"><div class="bar-fill ${best?'best':''}" style="width:${(v/max*100).toFixed(1)}%"></div></div>
+      <div class="bar-val ${best?'best':''} num">${nt(v)}</div>
+    </div>`;
+  }).join('');
+}
 
-  // 精選 5 家最具代表性的旅行社行程
-  const baseTours = [
-    {
-      id: "galilee",
-      agency: "加利利",
-      route: "奧捷 10日 (深度·5星連泊)",
-      baseFee: 105000,
-      tipsIncluded: "是",
-      days: 10,
-      landDays: 7.5,
-      meals: 3, // 自理餐數
-      tag: "頂級奢華",
-      market: "頂級蜜月首選，品質與導遊素質極高",
-      review: "5星連泊、吃住頂級。預算充足、想省心看重品質的首選！",
-      attractions: {
-        countries: "2 國 (奧捷)",
-        konigssee: "✗ 無",
-        hallstatt: "✓ 深度",
-        neuschwanstein: "✗ 無",
-        prague: "✓ 三晚連泊",
-        vienna: "✓ 熊布朗宮入內"
-      },
-      coordinates: ["prague", "ceskyKrumlov", "salzburg", "hallstatt", "vienna"]
-    },
-    {
-      id: "richwood",
-      agency: "山富",
-      route: "德奧捷仙境 10日",
-      baseFee: 89900,
-      tipsIncluded: "否",
-      days: 10,
-      landDays: 7.5,
-      meals: 2,
-      tag: "景點大滿貫",
-      market: "景點控必看，全包國王湖與新天鵝堡",
-      review: "包含國王湖遊船與新天鵝堡入內！行程精彩但跨三國拉車較累。",
-      attractions: {
-        countries: "3 國 (德奧捷)",
-        konigssee: "✓ 遊船",
-        hallstatt: "✓ 包含",
-        neuschwanstein: "✓ 入內",
-        prague: "✓ 包含",
-        vienna: "△ 停留短"
-      },
-      coordinates: ["munich", "neuschwanstein", "konigssee", "salzburg", "hallstatt", "prague", "vienna"]
-    },
-    {
-      id: "cola",
-      agency: "可樂",
-      route: "奧捷 10日·三晚布拉格",
-      baseFee: 75900,
-      tipsIncluded: "否",
-      days: 10,
-      landDays: 7.5,
-      meals: 3,
-      tag: "中價高CP",
-      market: "穩定不踩雷，布拉格連泊高性價比",
-      review: "布拉格連泊三晚非常加分，領隊帶團口碑穩定，中高CP值推薦。",
-      attractions: {
-        countries: "2 國 (奧捷)",
-        konigssee: "✗ 無",
-        hallstatt: "✓ 包含",
-        neuschwanstein: "✗ 無",
-        prague: "✓ 三晚連泊",
-        vienna: "△ 僅外觀"
-      },
-      coordinates: ["prague", "ceskyKrumlov", "hallstatt", "vienna"]
-    },
-    {
-      id: "lion",
-      agency: "雄獅",
-      route: "德捷奧 10日·經典精選",
-      baseFee: 76900,
-      tipsIncluded: "否",
-      days: 10,
-      landDays: 7.5,
-      meals: 3,
-      tag: "最穩售後",
-      market: "老字號安全牌，危機處理與售後有保障",
-      review: "導遊群素質平均，突發事件海外支援最強，行程舒適不累。",
-      attractions: {
-        countries: "3 國 (德奧捷)",
-        konigssee: "✓ 經典段",
-        hallstatt: "✓ 包含",
-        neuschwanstein: "△ 外觀",
-        prague: "✓ 包含",
-        vienna: "△ 停留短"
-      },
-      coordinates: ["munich", "konigssee", "salzburg", "hallstatt", "prague", "vienna"]
-    },
-    {
-      id: "wufu",
-      agency: "五福",
-      route: "德奧捷 8日·極致超值",
-      baseFee: 59900,
-      tipsIncluded: "否",
-      days: 8,
-      landDays: 5.5,
-      meals: 2,
-      tag: "預算先決",
-      market: "團費全場最低，快速踩點德奧捷精華",
-      review: "價格非常有競爭力。天數較短且拉車時間長，適合假少、精打細算的小資族。",
-      attractions: {
-        countries: "3 國 (德奧捷)",
-        konigssee: "✗ 無",
-        hallstatt: "✓ 包含",
-        neuschwanstein: "✗ 無",
-        prague: "✓ 包含",
-        vienna: "✗ 無行程"
-      },
-      coordinates: ["munich", "salzburg", "hallstatt", "prague"]
-    }
-  ];
-
-  // 每個城市景點的「精緻日系手繪風 SVG 插畫」
-  const getLandmarkIllustration = (key) => {
-    switch (key) {
-      case 'prague':
-        return (
-          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#8c6d4f] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {/* 天文鐘與老城廣場塔樓 */}
-            <path d="M35 85 L35 40 L50 20 L65 40 L65 85 Z" fill="#fcf5e8" />
-            <path d="M50 20 L50 10 M47 10 L53 10" strokeWidth="2" />
-            <circle cx="50" cy="50" r="10" fill="#fff" />
-            <circle cx="50" cy="50" r="6" stroke="#c29c63" />
-            <path d="M50 50 L50 46 M50 50 L54 52" stroke="#6b7a72" />
-            <path d="M30 40 Q50 30 70 40" stroke="#d16a5c" strokeWidth="2" />
-            <path d="M20 85 L80 85" strokeWidth="1" />
-          </svg>
-        );
-      case 'hallstatt':
-        return (
-          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#5b7a72] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {/* 仙境湖畔木屋與山脈 */}
-            <path d="M15 65 L45 35 L75 65" fill="#ebf3f0" />
-            <path d="M40 70 L40 50 L65 50 L65 70 Z" fill="#fff" />
-            <path d="M38 50 L67 50 L52 35 Z" fill="#8cb3a3" />
-            <path d="M48 57 H52 M48 63 H52" />
-            <path d="M10 75 Q30 72 50 75 T90 75" stroke="#7cbca5" strokeWidth="2" />
-            <path d="M75 55 L80 48 L85 55" stroke="#9bc4b3" />
-          </svg>
-        );
-      case 'neuschwanstein':
-        return (
-          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#52719a] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {/* 新天鵝堡 */}
-            <path d="M25 80 L25 50 L35 50 L35 80 Z" fill="#e8f0fe" />
-            <path d="M30 50 L30 35 L25 35 L30 20 L35 35 L30 35 Z" fill="#9fbcf7" />
-            <path d="M45 80 L45 30 L60 30 L60 80 Z" fill="#e8f0fe" />
-            <path d="M52.5 30 L52.5 15 L45 15 L52.5 2 L60 15 L52.5 15 Z" fill="#9fbcf7" />
-            <path d="M65 80 L65 45 L75 45 L75 80 Z" fill="#e8f0fe" />
-            <circle cx="52.5" cy="45" r="4" fill="#fff" />
-            <path d="M15 80 L85 80" />
-          </svg>
-        );
-      case 'konigssee':
-        return (
-          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#4d8f96] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {/* 國王湖遊船與迴音群山 */}
-            <path d="M15 45 Q30 35 45 45 T75 45" stroke="#a5e2e8" />
-            <path d="M25 70 L75 70 L80 60 L20 60 Z" fill="#e5f6f8" />
-            <path d="M50 60 L50 40 L65 48 Z" fill="#8ad1d7" />
-            <path d="M10 75 Q50 80 90 75" stroke="#8ad1d7" strokeWidth="2" />
-            <circle cx="35" cy="65" r="2.5" fill="#fff" />
-            <circle cx="45" cy="65" r="2.5" fill="#fff" />
-          </svg>
-        );
-      case 'vienna':
-        return (
-          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#8f5d7f] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {/* 巴洛克宮殿與音符 */}
-            <path d="M20 75 L20 45 L80 45 L80 75 Z" fill="#faf0f6" />
-            <path d="M15 45 H85 L50 25 Z" fill="#dfb1d2" />
-            <path d="M35 75 V60 H45 V75" />
-            <path d="M55 75 V60 H65 V75" />
-            {/* 音符 */}
-            <circle cx="78" cy="22" r="3" fill="currentColor" />
-            <path d="M81 22 V12 Q85 15 88 12" />
-            <path d="M10 75 H90" strokeWidth="1" />
-          </svg>
-        );
-      case 'ceskyKrumlov':
-        return (
-          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#9a7d3a] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {/* 庫倫洛夫童話高塔與S型河道 */}
-            <path d="M40 75 L40 35 L60 35 L60 75 Z" fill="#fcf7e8" />
-            <path d="M35 35 L65 35 L50 15 Z" fill="#e5cd90" />
-            <circle cx="50" cy="45" r="3" fill="#fff" />
-            <path d="M15 82 Q35 72 50 82 T85 82" stroke="#e5cd90" strokeWidth="2.5" />
-            <path d="M25 65 H32 V75 H25 Z" fill="#fff" strokeWidth="1" />
-          </svg>
-        );
-      case 'salzburg':
-        return (
-          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#6c675f] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {/* 薩爾斯堡要塞與巴洛克穹頂 */}
-            <path d="M25 55 L35 35 H65 L75 55 Z" fill="#f4f3f0" />
-            <path d="M30 55 V75 H70 V55 Z" fill="#f4f3f0" />
-            <path d="M50 35 V20" />
-            <circle cx="50" cy="35" r="8" fill="#cbc2b4" />
-            <path d="M15 75 H85" strokeWidth="1" />
-          </svg>
-        );
-      case 'munich':
-        return (
-          <svg viewBox="0 0 100 100" className="w-16 h-16 text-[#b07435] mx-auto mb-2" stroke="currentColor" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {/* 慕尼黑市政廳尖塔與啤酒杯 */}
-            <path d="M35 75 V45 L50 25 L65 45 V75 Z" fill="#fff7ed" />
-            <path d="M45 25 L50 10 L55 25 Z" fill="#fed7aa" />
-            <circle cx="50" cy="50" r="4" stroke="currentColor" />
-            {/* 啤酒杯 */}
-            <path d="M72 75 V55 H85 V75 Z" fill="#fed7aa" />
-            <path d="M85 60 H90 V70 H85" />
-            <path d="M70 55 Q78 50 87 55" strokeWidth="2" stroke="currentColor" />
-          </svg>
-        );
-      default:
-        return null;
-    }
-  };
-
-  const landmarkDetails = {
-    prague: {
-      name: "布拉格・天文鐘與老城廣場",
-      desc: "百塔之城。漫步在查理大橋聆聽街頭藝人，彷彿步入中世紀時光隧道。",
-      tag: "紅色屋頂洋房 ｜ 浪漫黃昏"
-    },
-    hallstatt: {
-      name: "哈修塔特・仙境湖畔木屋",
-      desc: "世界最美湖畔小鎮。清晨時分雲霧繚繞，阿爾卑斯群山倒映極度夢幻。",
-      tag: "湖畔仙境 ｜ 世界遺產"
-    },
-    neuschwanstein: {
-      name: "新天鵝堡・童話森林城堡",
-      desc: "迪士尼城堡的靈感原型。佇立於峭壁群山之中，被濃密綠林環繞。",
-      tag: "夢幻古堡 ｜ 世紀經典"
-    },
-    konigssee: {
-      name: "國王湖・翡翠般透亮遊船",
-      desc: "德國最乾淨、最深的高山湖泊。當船夫吹響喇叭，群山迴盪令人震撼。",
-      tag: "絕美遊船 ｜ 純淨無瑕"
-    },
-    vienna: {
-      name: "維也納・熊布朗宮藝術殿堂",
-      desc: "音樂之都。漫步在雄偉巴洛克皇宮花園，品嚐道地薩赫蛋糕與咖啡。",
-      tag: "音樂殿堂 ｜ 皇家巴洛克"
-    },
-    ceskyKrumlov: {
-      name: "庫倫洛夫・護城河童話古城",
-      desc: "S型伏爾塔瓦河環繞的童話小鎮。紅瓦黃牆交編，鳥瞰迷人波西米亞風。",
-      tag: "波西米亞風 ｜ 童話小鎮"
-    },
-    salzburg: {
-      name: "薩爾斯堡・莫札特之鄉",
-      desc: "電影《真善美》拍攝地。舊城區巴洛克穹頂林立，富含古典音樂氣息。",
-      tag: "巴洛克穹頂 ｜ 莫札特故鄉"
-    },
-    munich: {
-      name: "慕尼黑・巴伐利亞美學",
-      desc: "巴伐利亞首府。壯麗的市政廳與大廣場，散發著活力四射的德式生活美學。",
-      tag: "巴伐利亞風情 ｜ 壯麗市政廳"
-    }
-  };
-
-  // 即時動態花費計算
-  const toursWithCalculations = useMemo(() => {
-    return baseTours.map(tour => {
-      const tipsPerPerson = tour.tipsIncluded === "是" 
-        ? 0 
-        : Math.round(assumptions.dailyTip * tour.days * assumptions.rate);
-
-      const selfCaterCost = tour.meals * assumptions.selfCaterMealCost;
-      const personSubtotal = tour.baseFee + tipsPerPerson + selfCaterCost + assumptions.souvenirs;
-      const totalCost = personSubtotal * assumptions.travelers;
-      const costPerDay = Math.round(personSubtotal / tour.landDays);
-
-      return {
-        ...tour,
-        tipsPerPerson,
-        selfCaterCost,
-        personSubtotal,
-        totalCost,
-        costPerDay
-      };
-    });
-  }, [assumptions]);
-
-  const [selectedTourId, setSelectedTourId] = useState("galilee");
-  const activeTour = useMemo(() => {
-    return toursWithCalculations.find(t => t.id === selectedTourId) || toursWithCalculations[0];
-  }, [toursWithCalculations, selectedTourId]);
-
-  // 地圖標記點定義
-  const cityCoordinates = {
-    prague: { x: 520, y: 150, name: "布拉格 Prague" },
-    ceskyKrumlov: { x: 480, y: 220, name: "庫倫洛夫 CK" },
-    munich: { x: 280, y: 240, name: "慕尼黑 Munich" },
-    neuschwanstein: { x: 230, y: 310, name: "新天鵝堡" },
-    konigssee: { x: 360, y: 320, name: "國王湖" },
-    salzburg: { x: 390, y: 270, name: "薩爾斯堡" },
-    hallstatt: { x: 430, y: 300, name: "哈修塔特" },
-    vienna: { x: 620, y: 260, name: "維也納 Vienna" }
-  };
-
-  const [activeTab, setActiveTab] = useState("dashboard");
-
-  // 輔助函式：優化後的矩陣單元格渲染
-  const renderMatrixCell = (val) => {
-    if (!val) return <span className="text-[#cac1b4]">✗</span>;
-    if (val.startsWith("✓")) {
-      return <span className="text-emerald-600 font-bold">✓</span>;
-    }
-    if (val.startsWith("△")) {
-      return <span className="text-amber-500 font-bold">△</span>;
-    }
-    return <span className="text-[#cac1b4]">✗</span>;
-  };
-
-  return (
-    <div className="min-h-screen bg-[#faf8f5] text-[#3c3a36] font-sans antialiased">
-      
-      {/* 頁首 */}
-      <header className="border-b border-[#eae5db] bg-[#fbf9f4] py-6">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="text-center sm:text-left">
-            <div className="inline-flex items-center gap-1.5 bg-[#eeece6] text-[#6c675c] px-3 py-1 rounded-full text-xs font-semibold mb-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#d1a153]" /> 
-              日系手感手冊 ── 精選 5 大名氣旅程全對比
-            </div>
-            <h1 className="text-2xl font-bold font-serif text-[#2c2a26] mt-1">
-              奧捷德旅遊・花費試算與「景點插畫」示意圖冊
-            </h1>
-          </div>
-          <div className="text-xs text-[#8c857b] bg-white border border-[#eae5db] px-4 py-2 rounded-xl shadow-sm">
-            同行預算設定：<span className="font-bold text-[#6b7a72]">{assumptions.travelers}人同行</span> ｜ 
-            歐元匯率：<span className="font-bold text-[#6b7a72]">1:{assumptions.rate}</span>
-          </div>
+/* ---------- 卡片 ---------- */
+function buildCards(){
+  const rows = TRIPS.map((t,i)=>({t, i, c:calc(t)}));
+  const cheapest = rows.reduce((a,b)=>a.c.subtotal<b.c.subtotal?a:b);
+  const bestValue = rows.reduce((a,b)=>a.c.perday<b.c.perday?a:b);
+  const sorted = [...rows].sort((a,b)=>{
+    if(sortKey==='subtotal')return a.c.subtotal-b.c.subtotal;
+    if(sortKey==='perday')return a.c.perday-b.c.perday;
+    return a.t.fee-b.t.fee;
+  });
+  document.getElementById('cards').innerHTML = sorted.map(r=>{
+    const {t,c,i}=r;
+    let badge='';
+    if(r===cheapest)badge='<span class="badge cheap">最低總價</span>';
+    else if(r===bestValue)badge='<span class="badge value">每日最划算</span>';
+    return `<div class="card">
+      <div class="card-top">
+        ${badge}
+        <div class="agency">
+          <div class="agency-mark" style="background:${t.color}">${t.agency[0]}</div>
+          <div class="agency-name">${t.agency}</div>
         </div>
-      </header>
-
-      {/* 導航分頁 */}
-      <div className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#eae5db] py-2">
-        <div className="max-w-6xl mx-auto px-4 flex space-x-2">
-          <button
-            onClick={() => setActiveTab("dashboard")}
-            className={`flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              activeTab === "dashboard"
-                ? "bg-[#6b7a72] text-white shadow-sm"
-                : "text-[#7c756b] hover:bg-[#f3f1eb]"
-            }`}
-          >
-            <Compass className="w-4 h-4" /> 1. 行程試算、地圖與景點插畫示意圖
-          </button>
-          <button
-            onClick={() => setActiveTab("matrix")}
-            className={`flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              activeTab === "matrix"
-                ? "bg-[#6b7a72] text-white shadow-sm"
-                : "text-[#7c756b] hover:bg-[#f3f1eb]"
-            }`}
-          >
-            <Layers className="w-4 h-4" /> 2. 景點與社群評價大矩陣
-          </button>
+        <div class="route">${t.route}</div>
+        <span class="country-tag">${t.country}</span>
+        <span class="tip-tag ${t.tipIncl?'tip-y':'tip-n'}">${t.tipIncl?'小費已含':'小費另付'}</span>
+      </div>
+      <div class="card-figs">
+        <div class="fig hl"><div class="fig-label">每人小計</div><div class="fig-val"><small>NT$</small>${ntn(c.subtotal)}</div></div>
+        <div class="fig"><div class="fig-label">每人每日成本</div><div class="fig-val"><small>NT$</small>${ntn(c.perday)}</div></div>
+        <div class="fig full"><div class="fig-label">兩人總計（含機場接送）</div><div class="fig-val"><small>NT$</small>${ntn(c.twoTotal)}</div></div>
+      </div>
+      <div class="detail-toggle" data-i="${i}">展開花費明細　▾</div>
+      <div class="detail" id="detail-${i}">
+        <div class="detail-in">
+          <div class="dline"><span>團費 / 人</span><span class="num">${nt(t.fee)}</span></div>
+          <div class="dline"><span>小費 / 人${t.tipIncl?'（已含）':`（${t.days}天）`}</span><span class="num">${nt(c.tip)}</span></div>
+          <div class="dline"><span>自理餐 / 人（${t.meals} 餐）</span><span class="num">${nt(c.meal)}</span></div>
+          <div class="dline"><span>ETIAS / 人</span><span class="num">${nt(c.etias)}</span></div>
+          <div class="dline"><span>自由活動零用</span><span class="num">${nt(c.pocket)}</span></div>
+          <div class="dline"><span>伴手禮 / 購物</span><span class="num">${nt(c.gift)}</span></div>
+          <div class="dline"><span>護照</span><span class="num">${nt(c.passport)}</span></div>
+          <div class="dline"><span>旅遊平安險</span><span class="num">${nt(c.insurance)}</span></div>
+          ${c.offset?`<div class="dline neg"><span>贈品折抵</span><span class="num">${nt(c.offset)}</span></div>`:''}
+          <div class="dline sum"><span>每人小計</span><span class="num">${nt(c.subtotal)}</span></div>
+          <div class="note">報價來源：${t.note}</div>
         </div>
       </div>
-
-      {/* 主要區域 */}
-      <main className="max-w-6xl mx-auto px-4 py-8">
-
-        {/* ================= TAB 1: 試算、地圖與插畫 ================= */}
-        {activeTab === "dashboard" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            {/* 左側：參數調節面板 */}
-            <section className="lg:col-span-4 bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm space-y-5 self-start">
-              <div className="flex items-center justify-between border-b border-[#f3f1eb] pb-3">
-                <h2 className="text-sm font-bold flex items-center gap-1.5">
-                  <Settings className="w-4 h-4 text-[#8c857b]" /> 核心試算參數調節
-                </h2>
-                <button onClick={handleReset} className="p-1.5 rounded text-[#ac9f8e] hover:bg-[#faf8f5] transition-colors" title="還原初始設定">
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* 匯率 */}
-              <div>
-                <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span>歐元匯率</span>
-                  <span className="text-[#6b7a72] font-mono font-bold">1 : {assumptions.rate}</span>
-                </div>
-                <input 
-                  type="range" min="30" max="40" step="0.5" value={assumptions.rate}
-                  onChange={(e) => setAssumptions({...assumptions, rate: parseFloat(e.target.value)})}
-                  className="w-full h-1 bg-[#eeece6] rounded appearance-none accent-[#6b7a72] cursor-pointer"
-                />
-              </div>
-
-              {/* 同行人數 */}
-              <div>
-                <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span>同行人數 (分攤接送/自由零花)</span>
-                  <span className="text-[#6b7a72] font-bold">{assumptions.travelers} 人</span>
-                </div>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {[1, 2, 3, 4].map(n => (
-                    <button
-                      key={n} onClick={() => setAssumptions({...assumptions, travelers: n})}
-                      className={`py-1.5 rounded-lg text-xs font-bold border transition-all ${
-                        assumptions.travelers === n ? 'bg-[#6b7a72] text-white' : 'bg-white text-[#7c756b] border-[#eae5db] hover:bg-[#faf8f5]'
-                      }`}
-                    >
-                      {n}人
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* 自理餐 */}
-              <div>
-                <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span>自理餐單價 (TWD /餐)</span>
-                  <span className="text-[#6b7a72] font-mono font-bold">${assumptions.selfCaterMealCost}</span>
-                </div>
-                <input 
-                  type="range" min="600" max="2000" step="100" value={assumptions.selfCaterMealCost}
-                  onChange={(e) => setAssumptions({...assumptions, selfCaterMealCost: parseInt(e.target.value)})}
-                  className="w-full h-1 bg-[#eeece6] rounded appearance-none accent-[#6b7a72] cursor-pointer"
-                />
-              </div>
-
-              {/* 伴手禮 */}
-              <div>
-                <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span>伴手禮與購物預算 (TWD /人)</span>
-                  <span className="text-[#6b7a72] font-mono font-bold">${assumptions.souvenirs.toLocaleString()}</span>
-                </div>
-                <input 
-                  type="range" min="0" max="30000" step="2000" value={assumptions.souvenirs}
-                  onChange={(e) => setAssumptions({...assumptions, souvenirs: parseInt(e.target.value)})}
-                  className="w-full h-1 bg-[#eeece6] rounded appearance-none accent-[#6b7a72] cursor-pointer"
-                />
-              </div>
-
-              <div className="p-3 bg-[#faf8f5] rounded-xl border border-[#eeece6] text-[11px] text-[#7c756b] leading-relaxed">
-                <span className="font-bold text-[#4c4943] block mb-0.5">💡 大智解析小費估算：</span>
-                選擇不含導遊小費的行程時，系統會自動按天數加入 <strong>每日 {assumptions.dailyTip} €</strong> 作為合理外加，讓預算評估在同一個公正的天平上！
-              </div>
-            </section>
-
-            {/* 右側：地圖、手繪插畫展示牆與試算表 */}
-            <section className="lg:col-span-8 space-y-6">
-              
-              {/* 日系手繪地圖 */}
-              <div className="bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm">
-                <div className="flex items-center justify-between border-b border-[#f3f1eb] pb-3 mb-3">
-                  <h3 className="text-xs font-bold flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-[#c29c63]" /> {activeTour.agency} 跨國足跡與路線地圖
-                  </h3>
-                  <span className="text-[10px] bg-[#f0f4f1] text-[#6b7a72] px-2.5 py-0.5 rounded-full border border-[#d8e2dc]">
-                    點擊下方表格各家行程，地圖將自動連線並點亮對應景點！
-                  </span>
-                </div>
-
-                <div className="relative w-full bg-[#fdfdfc] border border-[#f0ece5] rounded-xl flex items-center justify-center overflow-hidden" style={{ minHeight: '270px' }}>
-                  
-                  {/* 日系手寫風格指南針與山脈裝飾 */}
-                  <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-20" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M 220 320 L 250 250 L 280 320 Z" fill="#eae5db" stroke="#d0c9be" strokeWidth="1" />
-                    <path d="M 270 330 L 310 230 L 350 330 Z" fill="#e5dfd2" stroke="#cac1b4" strokeWidth="1" />
-                    <text x="350" y="270" fill="#9c958b" fontSize="10" fontFamily="serif">阿爾卑斯群山</text>
-                  </svg>
-
-                  <svg viewBox="100 110 600 240" className="w-full max-h-[260px] z-10">
-                    {/* 背景基礎虛線 */}
-                    <path d="M 520 150 L 480 220 L 390 270 L 430 300 Z" fill="none" stroke="#e6e2da" strokeWidth="1" />
-                    
-                    {/* 當前高亮路徑 */}
-                    {activeTour.coordinates && (
-                      <path
-                        d={activeTour.coordinates.map((c, i) => {
-                          const coord = cityCoordinates[c];
-                          return coord ? `${i === 0 ? 'M' : 'L'} ${coord.x} ${coord.y}` : '';
-                        }).join(' ')}
-                        fill="none" stroke="#c29c63" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="5 3"
-                        className="transition-all duration-500"
-                      />
-                    )}
-
-                    {/* 城市圖示 */}
-                    {Object.entries(cityCoordinates).map(([key, value]) => {
-                      const isVisited = activeTour.coordinates?.includes(key);
-                      return (
-                        <g key={key}>
-                          <circle
-                            cx={value.x}
-                            cy={value.y}
-                            r={isVisited ? "6" : "4"}
-                            fill={isVisited ? "#c29c63" : "#cac1b4"}
-                            stroke="#ffffff" strokeWidth="1.2"
-                          />
-                          <text
-                            x={value.x + 8} y={value.y + 3}
-                            fontSize="9" fontWeight={isVisited ? "bold" : "normal"}
-                            fill={isVisited ? "#3c3a36" : "#9c958b"}
-                            className="font-serif select-none pointer-events-none"
-                          >
-                            {value.name}
-                          </text>
-                        </g>
-                      );
-                    })}
-                  </svg>
-                </div>
-              </div>
-
-              {/* 行程「核心景點手繪風圖卡」 */}
-              <div className="bg-[#fcfbf9] border border-[#eae5db] rounded-2xl p-5">
-                <div className="border-b border-[#eeece6] pb-2 mb-4">
-                  <h4 className="text-sm font-bold text-[#2c2a26] font-serif flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-[#d1a153]" /> 
-                    {activeTour.agency} 行程「核心景點手繪風圖卡」
-                  </h4>
-                  <p className="text-[11px] text-[#8c857b] mt-0.5">
-                    此團造訪的精華美景一覽！每張圖卡皆為精緻日系手帳風格示意圖。
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {activeTour.coordinates.map(cityKey => {
-                    const item = landmarkDetails[cityKey];
-                    if (!item) return null;
-                    return (
-                      <div 
-                        key={cityKey} 
-                        className="p-4 rounded-xl border border-[#eae5db] bg-white hover:shadow-md transition-all duration-300 flex flex-col justify-between"
-                      >
-                        <div>
-                          <div className="text-center py-2 bg-[#faf8f5] rounded-lg border border-[#f0ece5] mb-3">
-                            {getLandmarkIllustration(cityKey)}
-                          </div>
-                          <div className="flex items-center justify-between mt-1">
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#eeece6] text-[#7c756b] font-medium">
-                              {item.tag}
-                            </span>
-                          </div>
-                          <h5 className="text-xs font-bold text-[#3c3a36] mt-2.5 font-serif">{item.name}</h5>
-                          <p className="text-[10px] text-[#7c756b] mt-1.5 leading-relaxed font-sans">{item.desc}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 試算比較表 */}
-              <div className="bg-white border border-[#eae5db] rounded-2xl p-4 shadow-sm overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-[#eae5db] text-[#8c857b] text-[11px] font-bold">
-                      <th className="py-2.5 px-2">旅行社/行程</th>
-                      <th className="py-2.5 px-2 text-center">含小費</th>
-                      <th className="py-2.5 px-2 text-right">自理餐</th>
-                      <th className="py-2.5 px-2 text-right">基礎團費/人</th>
-                      <th className="py-2.5 px-2 text-right text-[#6b7a72] bg-[#f4f6f4] rounded-t-lg">每人預估小計</th>
-                      <th className="py-2.5 px-2 text-right text-[#2c2a26]">旅伴總計 ({assumptions.travelers}人)</th>
-                      <th className="py-2.5 px-2 text-right">日均成本</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#f3f1eb] text-xs">
-                    {toursWithCalculations.map((tour) => {
-                      const isSelected = tour.id === selectedTourId;
-                      return (
-                        <tr 
-                          key={tour.id} onClick={() => setSelectedTourId(tour.id)}
-                          className={`cursor-pointer transition-colors ${isSelected ? 'bg-[#f7f6f2] font-semibold' : 'hover:bg-[#faf9f6]'}`}
-                        >
-                          <td className="py-3.5 px-2">
-                            <div className="text-xs text-[#3c3a36] flex items-center gap-1.5">
-                              {tour.agency}
-                              <span className="px-1.5 py-0.2 bg-amber-50 text-amber-800 text-[9px] rounded border border-amber-200">
-                                {tour.tag}
-                              </span>
-                            </div>
-                            <div className="text-[10px] text-[#8c857b] truncate max-w-[150px]">{tour.route}</div>
-                          </td>
-                          <td className="py-3.5 px-2 text-center">
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] ${tour.tipsIncluded === "是" ? 'bg-[#eef5f1] text-[#2e7d32]' : 'bg-[#fbf9f4] text-[#8c857b] border border-[#eae5db]'}`}>
-                              {tour.tipsIncluded === "是" ? "免補" : "外加"}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-2 text-right text-[#7c756b]">
-                            {tour.meals}餐
-                          </td>
-                          <td className="py-3.5 px-2 text-right font-mono text-[11px]">
-                            ${tour.baseFee.toLocaleString()}
-                          </td>
-                          <td className="py-3.5 px-2 text-right font-mono text-xs font-bold text-[#2e7d32] bg-[#f4f6f4]">
-                            ${tour.personSubtotal.toLocaleString()}
-                          </td>
-                          <td className="py-3.5 px-2 text-right font-mono text-xs text-[#2c2a26]">
-                            ${tour.totalCost.toLocaleString()}
-                          </td>
-                          <td className="py-3.5 px-2 text-right font-mono text-[#8c857b]">
-                            ${tour.costPerDay.toLocaleString()}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* 預算比例圖 */}
-              <div className="bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm">
-                <h4 className="text-xs font-bold text-[#3c3a36] mb-3 flex items-center gap-1.5">
-                  <TrendingUp className="w-4 h-4 text-[#6b7a72]" /> 團費 vs 額外估算雜支 (比例圖)
-                </h4>
-                <div className="space-y-3">
-                  {toursWithCalculations.map((tour) => {
-                    const basePct = (tour.baseFee / tour.personSubtotal) * 100;
-                    const extraPct = (100 - basePct);
-                    return (
-                      <div key={tour.id} className="flex items-center gap-2">
-                        <div className="w-16 text-[10px] font-semibold text-[#5c564c] truncate">{tour.agency}</div>
-                        <div className="flex-1 h-5 rounded-full overflow-hidden flex bg-[#eeece6]">
-                          <div style={{ width: `${basePct}%` }} className="bg-[#6b7a72] h-full flex items-center justify-center text-[8px] text-white font-bold transition-all duration-300">
-                            {basePct > 40 && `團費 ${Math.round(basePct)}%`}
-                          </div>
-                          <div style={{ width: `${extraPct}%` }} className="bg-[#d1a153] h-full flex items-center justify-center text-[8px] text-white font-bold transition-all duration-300">
-                            {extraPct > 20 && `雜支 ${Math.round(extraPct)}%`}
-                          </div>
-                        </div>
-                        <div className="w-20 text-right font-mono text-[10px] font-bold text-[#3c3a36]">
-                          ${tour.personSubtotal.toLocaleString()}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-            </section>
-          </div>
-        )}
-
-        {/* ================= TAB 2: 景點與評價矩陣 ================= */}
-        {activeTab === "matrix" && (
-          <div className="bg-white border border-[#eae5db] rounded-2xl p-5 shadow-sm space-y-6">
-            
-            <div className="border-b border-[#f3f1eb] pb-3">
-              <h2 className="text-base font-bold font-serif text-[#2c2a26]">
-                熱門景點與網路評價 綜合對比矩陣
-              </h2>
-              <p className="text-xs text-[#8c857b] mt-0.5">
-                整合「景點包含度（✔：深度 ｜ △：停留短 ｜ ✗：無）」與 PTT/Dcard 論壇簡評，一表看清優劣勢。
-              </p>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-[#eae5db] text-[#8c857b] font-bold bg-[#faf8f5]">
-                    <th className="py-3 px-3 w-28">旅行社</th>
-                    <th className="py-3 px-2 text-center">國王湖</th>
-                    <th className="py-3 px-2 text-center">哈修塔特</th>
-                    <th className="py-3 px-2 text-center">新天鵝堡</th>
-                    <th className="py-3 px-2 text-center">布拉格</th>
-                    <th className="py-3 px-2 text-center">維也納</th>
-                    <th className="py-3 px-3">社群深度短評與市場定位</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#f3f1eb]">
-                  {baseTours.map((tour) => (
-                    <tr key={tour.id} className="hover:bg-[#faf9f6]">
-                      <td className="py-3.5 px-3">
-                        <div className="font-bold text-[#3c3a36]">{tour.agency}</div>
-                        <div className="text-[10px] text-[#8c857b] max-w-[110px] truncate">{tour.route}</div>
-                      </td>
-                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.konigssee)}</td>
-                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.hallstatt)}</td>
-                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.neuschwanstein)}</td>
-                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.prague)}</td>
-                      <td className="py-3.5 px-2 text-center font-semibold">{renderMatrixCell(tour.attractions.vienna)}</td>
-                      <td className="py-3.5 px-3 space-y-1">
-                        <div className="font-bold text-[#6b7a72] text-[10px]">🏷️ {tour.market}</div>
-                        <p className="text-[11px] text-[#7c756b] leading-relaxed italic">「{tour.review}」</p>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex gap-4 justify-end text-[10px] text-[#8c857b] bg-[#faf8f5] p-2.5 rounded-lg border border-[#eeece6]">
-              <span className="flex items-center gap-0.5"><Check className="w-3 h-3 text-emerald-600" /> ✓：代表深度遊 / 深度入內</span>
-              <span className="text-amber-500 font-bold">△：代表僅外觀 / 停留時間短</span>
-              <span className="flex items-center gap-0.5"><X className="w-3 h-3 text-red-500" /> ✗：代表不包含此行程</span>
-            </div>
-
-          </div>
-        )}
-
-      </main>
-
-      {/* 頁尾 */}
-      <footer className="bg-white border-t border-[#eae5db] mt-12 py-8">
-        <div className="max-w-6xl mx-auto px-4 text-center text-xs text-[#8c857b] space-y-2">
-          <p className="font-bold text-[#5c564c]">奧捷德旅行行程互動手冊 ── 旅のしおり (手帳版)</p>
-          <div className="flex justify-center items-center gap-1.5 text-[10px]">
-            <Heart className="w-3 h-3 text-red-400 fill-red-400" /> 
-            <span>大智預祝您與心愛的旅伴擁有一趟美好的歐洲浪漫之旅！</span>
-          </div>
-        </div>
-      </header>
-
-    </div>
-  );
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.detail-toggle').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const d=document.getElementById('detail-'+el.dataset.i);
+      const open=d.classList.toggle('open');
+      el.innerHTML = open?'收合花費明細　▴':'展開花費明細　▾';
+    });
+  });
 }
+
+/* ---------- 景點比較矩陣 ---------- */
+const COLS = ['加利利 奧捷10日','五福 德奧捷8日','可樂 奧捷10日','東南 來去聖誕10日','山富 德奧捷仙境10日','東南 五星奧捷10日','雄獅 德捷奧10日','旅天下 義大利9日'];
+function ic(s){
+  if(s==='✓')return '<span class="yes">✓</span>';
+  if(s==='✗')return '<span class="no">✗</span>';
+  if(s==='△')return '<span class="maybe">△</span>';
+  if(s==='—')return '<span class="dash">—</span>';
+  return s;
+}
+function cell(mark,note){return `<td>${ic(mark)}${note?`<span class="cell-note">${note}</span>`:''}</td>`;}
+const MATRIX = [
+  {f:'國家數', icon:'globe', r:[['2 奧捷'],['3 德奧捷'],['2 奧捷'],['2 奧捷'],['3 德奧捷'],['2 奧捷+國王湖'],['3 德捷奧'],['1 義大利']]},
+  {f:'國王湖（遊船）', icon:'lake', r:[['✗'],['✗'],['✗'],['✗'],['✓','遊船'],['✓','遊船'],['✓'],['—']]},
+  {f:'哈修塔特', icon:'hall', r:[['✓'],['✓'],['✓'],['△'],['✓'],['✓'],['✓'],['—']]},
+  {f:'薩爾斯堡（米拉貝爾/莫札特）', icon:'note', r:[['✓'],['✓'],['△'],['✓'],['✓'],['✓'],['△'],['—']]},
+  {f:'維也納 / 熊布朗宮', icon:'palace', r:[['✓','熊布朗宮入內'],['✗','無維也納'],['△'],['✓','熊布朗宮'],['△'],['✓','+最美圖書館'],['△'],['—']]},
+  {f:'新天鵝堡', icon:'castle', r:[['✗'],['✗'],['✗'],['✗'],['✓','入內'],['✗'],['△'],['—']]},
+  {f:'德國城市（慕尼黑/紐倫堡）', icon:'city', r:[['✗'],['✓','紐倫堡+慕尼黑'],['✗'],['✗'],['✓','紐倫堡+慕尼黑'],['✗'],['✓','慕尼黑'],['—']]},
+  {f:'庫倫洛夫', icon:'town', r:[['✓','住古城內'],['✓'],['✓','童話小鎮'],['✓'],['✓'],['✓'],['✓'],['—']]},
+  {f:'卡羅維瓦利 / 溫泉鄉', icon:'spring', r:[['✓','波西米亞雙溫泉'],['✓'],['△'],['✓'],['△'],['✓'],['△'],['—']]},
+  {f:'布拉格城堡 + 聖維特', icon:'castle', r:[['✓','入內'],['✓','入內'],['✓'],['✓'],['✓'],['✓'],['✓'],['—']]},
+  {f:'查理橋 / 舊城 / 天文鐘', icon:'bridge', r:[['✓','+跳舞的房子'],['✓','全套'],['✓'],['✓','Mlynec景觀餐廳'],['✓'],['✓','查理橋景觀餐廳'],['✓'],['—']]},
+  {f:'伏爾他瓦河遊船', icon:'boat', r:[['✗','13日才有'],['✗'],['✓'],['△'],['✓','+自助餐'],['△'],['△'],['—','威尼斯貢多拉']]},
+  {f:'聖誕市集（城市）', icon:'star', r:[['△','看日期 1–2'],['✓','3城 紐/布/薩'],['✓','主打'],['✓','限定日'],['✓','多城'],['✓','限定日'],['✓','多城'],['✗','無']]},
+  {f:'布拉格住宿', icon:'bed', r:[['5星連泊2晚'],['4星3晚外圍'],['3晚連泊一般'],['一般'],['一般/精彩版5星'],['5星連泊徒步區'],['一般'],['—']]},
+  {f:'含小費', icon:'coin', r:[['✓','已含'],['✗'],['✗'],['✗'],['✗'],['✗'],['✗'],['✗']]},
+];
+const ICONS = {
+  globe:'<circle cx="9" cy="9" r="7.5" fill="none" stroke="#3C5A6B" stroke-width="1.4"/><path d="M1.5 9h15M9 1.5a12 12 0 010 15M9 1.5a12 12 0 000 15" fill="none" stroke="#3C5A6B" stroke-width="1.2"/>',
+  lake:'<path d="M2 13h14M3 13c1-4 3-6 6-6s5 2 6 6" fill="none" stroke="#3C5A6B" stroke-width="1.4"/><path d="M6 13c1-3 5-3 6 0" fill="#7A98A6"/>',
+  hall:'<path d="M2 16l5-9 5 9z" fill="#7E8C57"/><rect x="9" y="11" width="7" height="5" fill="#BE4F3A"/><path d="M8.5 11l3.5-3 3.5 3z" fill="#A94A2E"/>',
+  note:'<circle cx="6" cy="13" r="2.5" fill="#C29A45"/><path d="M8.5 13V4l6-1.5V11" fill="none" stroke="#C29A45" stroke-width="1.5"/><circle cx="12" cy="11" r="2.5" fill="#C29A45"/>',
+  palace:'<rect x="3" y="7" width="12" height="9" fill="#E2C16A"/><path d="M2 7h14L9 2z" fill="#C29A45"/><rect x="7" y="10" width="4" height="6" fill="#7A4A30"/>',
+  castle:'<rect x="3" y="6" width="12" height="10" fill="#B58E6B"/><path d="M3 6V3l2 1.5L7 3v3M11 6V3l2 1.5L15 3v3" fill="#8A6B4A"/><rect x="7.5" y="10" width="3" height="6" fill="#5e3920"/>',
+  city:'<rect x="2" y="6" width="5" height="10" fill="#7A98A6"/><rect x="8" y="3" width="4" height="13" fill="#3C5A6B"/><rect x="13" y="8" width="3" height="8" fill="#7A98A6"/>',
+  town:'<path d="M3 16V8l4-3 4 3v8z" fill="#C9603F"/><rect x="12" y="9" width="3" height="7" fill="#E2C16A"/>',
+  spring:'<path d="M9 2c2 3-2 4 0 7M6 4c1.5 2-1 3 0 5M12 4c1.5 2-1 3 0 5" fill="none" stroke="#7A98A6" stroke-width="1.3"/><path d="M3 16c2-3 4-3 6 0 2-3 4-3 6 0" fill="none" stroke="#3C5A6B" stroke-width="1.3"/>',
+  bridge:'<path d="M2 12c4-5 10-5 14 0" fill="none" stroke="#B58E6B" stroke-width="1.6"/><path d="M2 12v3M16 12v3M9 9v6M5.5 10.5v4.5M12.5 10.5v4.5" stroke="#8A6B4A" stroke-width="1.2"/>',
+  boat:'<path d="M3 11h12l-1.5 4H4.5z" fill="#3C5A6B"/><path d="M9 11V4l4 4z" fill="#FBF7EC" stroke="#7A98A6" stroke-width="1"/>',
+  star:'<path d="M9 2l1.9 4.3L15.5 7l-3.5 3 1 4.8L9 12.5 5 14.8l1-4.8L2.5 7l4.6-.7z" fill="#BE4F3A"/>',
+  bed:'<rect x="2" y="9" width="14" height="5" fill="#B58E6B"/><rect x="2" y="6" width="6" height="4" rx="1" fill="#FBF7EC" stroke="#8A6B4A"/><path d="M2 14v2M16 14v2" stroke="#8A6B4A" stroke-width="1.4"/>',
+  coin:'<circle cx="9" cy="9" r="6.5" fill="#C29A45"/><circle cx="9" cy="9" r="4" fill="none" stroke="#FBF7EC" stroke-width="1.2"/>'
+};
+function buildMatrix(){
+  const head = '<thead><tr><th class="feat">景點 / 特色</th>'+COLS.map(c=>{const p=c.split(' ');return `<th>${p[0]}<span class="cell-note">${p.slice(1).join(' ')}</span></th>`;}).join('')+'</tr></thead>';
+  const body = '<tbody>'+MATRIX.map(row=>{
+    const svg = ICONS[row.icon]?`<svg class="feature-icon" width="18" height="18" viewBox="0 0 18 18">${ICONS[row.icon]}</svg>`:'';
+    return '<tr><td class="feat">'+svg+row.f+'</td>'+row.r.map(c=>cell(c[0],c[1])).join('')+'</tr>';
+  }).join('')+'</tbody>';
+  document.getElementById('matrix').innerHTML = head+body;
+}
+
+/* ---------- 網路評價 ---------- */
+const REVIEWS = [
+  {name:'加利利', pos:'頂級・歐洲深度・蜜月專家', pro:'導遊學識深厚、行程細緻有質感、5 星連泊、含小費、回頭客多', con:'價格高；近年「住宿餐食與宣傳不符」爭議（黃大米投訴）；早年臨時換飯店糾紛', voice:'歐洲蜜月團好評不斷，建議查最新評價；冬季奧捷 10 日入門約 $99,900', fit:'重深度與服務、想省心的蜜月客', color:'#BE4F3A'},
+  {name:'雄獅', pos:'最大集團・全線齊全・中價', pro:'服務最穩、「舒服不累」、領隊多被讚專業、海外支援與臨機處理厚', con:'行程偏緊湊；熱門線不一定便宜', voice:'PTT：「雄獅導遊都不錯」「服務比可樂好」；無腦選不易雷', fit:'要穩定、不想踩雷、第一次跟歐洲團', color:'#5E7D8C'},
+  {name:'東南', pos:'大眾・價格親民・據點多', pro:'行程豐富、據點多、「舒服不累」、五星奧捷 CP 佳', con:'行程較制式；特色體驗少', voice:'評價穩定，適合第一次走奧捷主要景點', fit:'想走經典路線、要服務據點多', color:'#C29A45'},
+  {name:'可樂', pos:'親民・小資首選・產品線廣', pro:'價格實惠、促銷多、高低價位都有、整體服務穩', con:'領隊浮動；有負評實例', voice:'好評：奧捷匈導遊住宿都不錯；負評：德國 12 日領隊喝酒、逼寫滿分', fit:'預算優先、想把錢花在購物 / 景點', color:'#3C5A6B'},
+  {name:'山富', pos:'最低價帶・促銷多・跑點充實', pro:'常是市場最低價、跑點多玩得充實、歐洲線評價較好', con:'日本/東南亞線負評多；客服態度被抱怨；偶臨時改行程；領隊浮動', voice:'Dcard：歐洲線吃住導遊都最好；但品牌負評多需賭運氣', fit:'預算最緊、想玩很多點、能接受基本食宿', color:'#A06A8C'},
+  {name:'五福', pos:'高 CP・平價・客製線另評', pro:'價格低、聖誕市集主題明確、雙點進出效率高', con:'4 星；布拉格住外圍；前段拉車；小費另付；品質浮動', voice:'比較文歸高 CP；PTT 有領隊踩雷實例；高端客製線另有好評', fit:'極度預算優先、可犧牲舒適', color:'#7E8C57'},
+  {name:'旅天下', pos:'雄獅子公司（持股 58%）・轉機航線・檔期見長', pro:'同集團採購、門市多好諮詢、轉機壓低長程團費、常有快閃促銷', con:'海外臨機 / 售後不如雄獅母體；檔期限定；多為轉機；比價要核對條款', voice:'比較文：價格 / 門市看旅天下，航班 / 飯店檔次 / 海外支援偏雄獅', fit:'能接受轉機、愛搶檔期價、想門市諮詢', color:'#B07A4A'},
+];
+function buildReviews(){
+  document.getElementById('reviews').innerHTML = REVIEWS.map(r=>`
+    <div class="rev">
+      <div class="rev-head">
+        <div class="agency-mark" style="background:${r.color};width:30px;height:30px;font-size:15px">${r.name[0]}</div>
+        <div><div class="rev-name">${r.name}</div><div class="rev-pos">${r.pos}</div></div>
+      </div>
+      <div class="rev-block"><span class="lab pro">優點</span><p>${r.pro}</p></div>
+      <div class="rev-block"><span class="lab con">缺點 / 風險</span><p>${r.con}</p></div>
+      <div class="rev-block"><span class="lab voice">網路聲量</span><p>${r.voice}</p></div>
+      <div class="rev-fit"><span class="lab fit">適合誰</span> <b>${r.fit}</b></div>
+    </div>`).join('');
+}
+
+/* ---------- 控制列 ---------- */
+document.getElementById('sortSeg').addEventListener('click',e=>{
+  if(e.target.dataset.sort){sortKey=e.target.dataset.sort;[...e.currentTarget.children].forEach(b=>b.classList.toggle('on',b===e.target));buildCards();}
+});
+document.getElementById('metricSeg').addEventListener('click',e=>{
+  if(e.target.dataset.metric){metricKey=e.target.dataset.metric;[...e.currentTarget.children].forEach(b=>b.classList.toggle('on',b===e.target));buildChart();}
+});
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  Object.assign(A,DEFAULT_A);buildAssump();renderAll();
+});
+
+function renderAll(){buildChart();buildCards();}
+buildAssump();buildMatrix();buildReviews();renderAll();
+</script>
+</body>
+</html>
